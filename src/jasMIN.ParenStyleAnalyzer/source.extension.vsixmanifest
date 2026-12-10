@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Id="ParenLayout.873116fd-ff3d-41f5-bc07-acdb632c21aa" Version="1.0.0" Language="en-US" Publisher="ParenLayout" />
+    <DisplayName>C# Closing Parenthesis Layout</DisplayName>
+    <Description>Applies EditorConfig preferences to closing parentheses in wrapped C# calls and declarations.</Description>
+  </Metadata>
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.8,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.8,19.0)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Analyzer" Path="ParenLayout.dll" />
+    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="ParenLayout.dll" />
+  </Assets>
+</PackageManifest>
