@@ -54,6 +54,17 @@ Log(
     count);
 ```
 
+With `paren_style_wrap_before_invocation_endpar = true` also enabled, the closing parenthesis moves to its own line:
+
+```csharp
+Log(
+    message,
+    count
+);
+```
+
+Set `paren_style_wrap_before_declaration_endpar = true` to apply the same closing-parenthesis style to wrapped parameter lists in declarations.
+
 ## Build from source
 
 Run `pwsh -File ./src/jasMIN.ParenStyleAnalyzer/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
