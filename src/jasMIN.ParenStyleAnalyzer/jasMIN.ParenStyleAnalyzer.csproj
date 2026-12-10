@@ -4,7 +4,14 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <PackageId>jasMIN.ParenStyleAnalyzer</PackageId>
-    <Description>Formats closing parentheses in wrapped C# calls and declarations.</Description>
+    <Authors>josundt</Authors>
+    <Company>jasMIN</Company>
+    <Copyright>jasMIN</Copyright>
+    <Description>Keep wrapped C# calls and declarations consistent with EditorConfig rules for parenthesis line breaks, one argument or parameter per line, and indentation. Apply fixes in Visual Studio or with dotnet format.</Description>
+    <PackageProjectUrl>https://github.com/josundt/jasMIN.ParenStyleAnalyzer</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/josundt/jasMIN.ParenStyleAnalyzer</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>csharp;roslyn;analyzers;formatting;editorconfig</PackageTags>
     <Version>1.0.0</Version>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
@@ -14,17 +21,21 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>jasMIN.ParenStyleAnalyzer.png</PackageIcon>
+    <PackageLicenseExpression>ISC</PackageLicenseExpression>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\"/>
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Update="jasMIN.ParenStyleAnalyzer.png" Pack="true" PackagePath="\" />
   </ItemGroup>
-  
+
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.*" PrivateAssets="all" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
   <PropertyGroup Condition="'$(BuildVsix)' == 'true'">
@@ -32,6 +43,6 @@
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup Condition="'$(BuildVsix)' == 'true'">
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.5.38461" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.13.*" PrivateAssets="all" />
   </ItemGroup>
 </Project>

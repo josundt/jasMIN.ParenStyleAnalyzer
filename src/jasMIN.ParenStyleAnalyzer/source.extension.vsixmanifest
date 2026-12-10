@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Id="ParenLayout.873116fd-ff3d-41f5-bc07-acdb632c21aa" Version="1.0.0" Language="en-US" Publisher="ParenLayout" />
+    <Identity Id="ParenLayout.873116fd-ff3d-41f5-bc07-acdb632c21aa" Version="1.0.0" Language="en-US" Publisher="josundt" />
     <DisplayName>jasMIN.ParenStyleAnalyzer</DisplayName>
-    <Description>Applies EditorConfig preferences to closing parentheses in wrapped C# calls and declarations.</Description>
+    <Description>Keep wrapped C# calls and declarations consistent with EditorConfig rules for parenthesis line breaks, one argument or parameter per line, and indentation. Fix violations individually or across a solution.</Description>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.8,19.0)">
