@@ -1,6 +1,6 @@
 # jasMIN.ParenStyleAnalyzer
 
-jasMIN.ParenStyleAnalyzer is a Roslyn analyzer and code fix for placing the closing parenthesis in wrapped C# calls and declarations. It reports diagnostic `PAREN001`.
+jasMIN.ParenStyleAnalyzer provides Roslyn analyzers and code fixes for closing parenthesis placement and line breaks between arguments and parameters in C#.
 
 ## Configure
 
@@ -8,12 +8,20 @@ Add these settings to your repository's `.editorconfig`.
 
 ```ini
 [*.cs]
-paren_layout_wrap_before_invocation_rpar = true
-paren_layout_wrap_before_declaration_rpar = true
+paren_style_wrap_before_invocation_endpar = true
+paren_style_wrap_before_declaration_endpar = true
+paren_style_one_argument_per_line = true
+paren_style_one_parameter_per_line = true
 dotnet_diagnostic.PAREN001.severity = warning
+dotnet_diagnostic.PAREN002.severity = warning
+dotnet_diagnostic.PAREN003.severity = warning
 ```
 
-With `true`, the closing parenthesis gets its own line. With `false`, it goes on the last item's line. Omitting a setting leaves that category alone. The rule preserves single-line lists, existing opening-parenthesis placement, and breaks between items. It skips empty lists and whitespace gaps containing comments or directives.
+- **PAREN001** controls closing parenthesis placement in wrapped lists. With `true`, the closing parenthesis gets its own line. With `false`, it goes on the last item's line. Omitting the corresponding setting leaves that category alone. This rule preserves single-line lists and skips whitespace gaps containing comments or directives.
+- **PAREN002** adds a line break between arguments that share a line when `paren_style_one_argument_per_line` is `true`.
+- **PAREN003** adds a line break between parameters that share a line when `paren_style_one_parameter_per_line` is `true`.
+
+The last two settings are independent. Set either to `false` or omit it to disable that rule. They apply to both single-line and already-wrapped lists with at least two items, and preserve existing line breaks, comments, and the placement of the first item relative to `(`. The separate closing-parenthesis setting applies once the list wraps.
 
 ```csharp
 void Write(
@@ -27,27 +35,35 @@ void Write(
 }
 ```
 
-The invocation setting covers method and constructor calls. The declaration setting covers methods, constructors, local functions, delegates, operators, and primary constructors. The rule applies to nonempty lists with explicit parentheses.
+The invocation settings cover method and constructor calls. The declaration settings cover methods, constructors, local functions, delegates, operators, and primary constructors. All three rules apply to nonempty lists with explicit parentheses.
+
+For example, with only the one-per-line settings enabled, `Log(message, count)` becomes:
+
+```csharp
+Log(message,
+    count);
+```
 
 ## Build from source
 
-Run `pwsh -File ./Build-Packages.ps1` from this directory. It restores Roslyn packages from your configured NuGet sources and writes `jasMIN.ParenStyleAnalyzer.vsix` and `jasMIN.ParenStyleAnalyzer.1.0.0.nupkg` to `artifacts/`. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
+Run `pwsh -File ./src/jasMIN.ParenStyleAnalyzer/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
 
 ## Use in Visual Studio
 
-Install the VSIX for editor-wide availability or add the NuGet package to the projects you want checked. Use one installation path in Visual Studio to avoid duplicate analyzer registration. In the editor, put the caret on a diagnostic and use **Quick Actions** (**Ctrl+.**) to apply **Place closing parenthesis** or **Fix all**.
+Install the VSIX for editor-wide availability or add the NuGet package to the projects you want checked. Use one installation path in Visual Studio to avoid duplicate analyzer registration. In the editor, put the caret on a diagnostic and use **Quick Actions** (**Ctrl+.**) to apply **Place closing parenthesis**, **Put the next item on a new line**, or **Fix all**.
 
 For projects with the NuGet package, configure a **Code Cleanup** profile that includes **Fix all warnings and errors set in EditorConfig**, and run that profile. You can configure Visual Studio to run the profile on save. The built-in **Format Document** command (**Ctrl+K, Ctrl+D**) runs the whitespace formatter and does not invoke this code fix.
 
 ## Use from the CLI
 
-Add the NuGet package to each project that should enforce the rule. For a local feed, add the full path to the generated `artifacts` directory to your NuGet sources and run `dotnet add package jasMIN.ParenStyleAnalyzer --version 1.0.0` in the consumer project.
+Add the NuGet package to each project that should enforce the rules. For a local feed, add the full path to the generated `artifacts` directory to your NuGet sources and run `dotnet add package ParenLayout --version 1.0.0` in the consumer project.
 
 ```powershell
+dotnet format analyzers --diagnostics PAREN002 PAREN003
 dotnet format analyzers --diagnostics PAREN001
-dotnet format analyzers --diagnostics PAREN001 --verify-no-changes
+dotnet format analyzers --diagnostics PAREN001 PAREN002 PAREN003 --verify-no-changes
 ```
 
-The first command applies the fix. The second exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
+The first command splits lists and the second applies the closing-parenthesis preference to the resulting layout. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
 
 [Microsoft's dotnet format documentation](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format)

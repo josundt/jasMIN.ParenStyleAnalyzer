@@ -45,18 +45,16 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         string key;
         switch (node) {
             case ArgumentListSyntax arguments when arguments.Arguments.Count > 0 &&
-                arguments.Parent is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
-                    or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax:
+                ParenthesizedList.IsInvocation(arguments):
                 open = arguments.OpenParenToken;
                 close = arguments.CloseParenToken;
-                key = "paren_layout_wrap_before_invocation_rpar";
+                key = "paren_style_wrap_before_invocation_endpar";
                 break;
             case ParameterListSyntax parameters when parameters.Parameters.Count > 0 &&
-                parameters.Parent is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax
-                    or DelegateDeclarationSyntax or TypeDeclarationSyntax:
+                ParenthesizedList.IsDeclaration(parameters):
                 open = parameters.OpenParenToken;
                 close = parameters.CloseParenToken;
-                key = "paren_layout_wrap_before_declaration_rpar";
+                key = "paren_style_wrap_before_declaration_endpar";
                 break;
             default:
                 return false;
@@ -91,11 +89,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
             return true;
         }
 
-        int indentEnd = openingLine.Start;
-        while (indentEnd < open.SpanStart && (text[indentEnd] == ' ' || text[indentEnd] == '\t')) {
-            indentEnd++;
-        }
-
+        int indentEnd = ParenthesizedList.FindIndentEnd(text, openingLine);
         string indent = text.ToString(TextSpan.FromBounds(openingLine.Start, indentEnd));
         string eol = text.ToString(TextSpan.FromBounds(openingLine.End, openingLine.EndIncludingLineBreak));
         change = new TextChange(gap, eol + indent);
