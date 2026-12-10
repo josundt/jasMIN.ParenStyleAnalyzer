@@ -2,6 +2,8 @@
 
 jasMIN.ParenStyleAnalyzer provides Roslyn analyzers and code fixes for closing parenthesis placement and line breaks between arguments and parameters in C#.
 
+**Only already-wrapped argument and parameter lists are checked.** All three rules apply only when a call or declaration has a nonempty list with its opening `(` and closing `)` on different lines. A list with both parentheses on the same line stays as written, even if the declaration body or the rest of the statement spans multiple lines.
+
 ## Configure
 
 Add these settings to your repository's `.editorconfig`.
@@ -72,6 +74,6 @@ dotnet format analyzers --diagnostics PAREN001
 dotnet format analyzers --diagnostics PAREN001 PAREN002 PAREN003 --verify-no-changes
 ```
 
-The first command splits lists and the second applies the closing-parenthesis preference to the resulting layout. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
+The first command formats items in already-wrapped lists, and the second applies the closing-parenthesis preference. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
 
 [Microsoft's dotnet format documentation](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format)
