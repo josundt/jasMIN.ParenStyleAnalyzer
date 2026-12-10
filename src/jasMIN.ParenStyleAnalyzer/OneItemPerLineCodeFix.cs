@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -38,7 +39,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
             int position = diagnostic.Location.SourceSpan.Start;
             var changes = GetItemChanges(root.FindToken(position), text, options, indentation).ToArray();
             if (changes.Length > 0) {
-                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(),
+                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(CultureInfo.InvariantCulture),
                     _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
             }
         }

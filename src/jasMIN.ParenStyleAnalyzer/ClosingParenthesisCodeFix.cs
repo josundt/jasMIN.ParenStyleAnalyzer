@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -35,7 +36,7 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
             var token = root.FindToken(diagnostic.Location.SourceSpan.Start);
             var changes = GetChanges(token, text, options, indentation).ToArray();
             if (changes.Length > 0) {
-                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(),
+                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(CultureInfo.InvariantCulture),
                     _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
             }
         }
