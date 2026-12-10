@@ -70,7 +70,7 @@ Set `paren_style_wrap_inside_declaration = true` to apply the same opening and c
 
 ## Build from source
 
-Run `pwsh -File ./src/jasMIN.ParenStyleAnalyzer/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
+Run `pwsh -File ./src/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
 
 ## Use in Visual Studio
 
