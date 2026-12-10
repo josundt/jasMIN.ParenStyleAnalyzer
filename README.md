@@ -18,10 +18,10 @@ dotnet_diagnostic.PAREN003.severity = warning
 ```
 
 - **PAREN001** controls closing parenthesis placement in wrapped lists. With `true`, the closing parenthesis gets its own line. With `false`, it goes on the last item's line. Omitting the corresponding setting leaves that category alone. This rule preserves single-line lists and skips whitespace gaps containing comments or directives.
-- **PAREN002** adds a line break between arguments that share a line when `paren_style_one_argument_per_line` is `true`.
-- **PAREN003** adds a line break between parameters that share a line when `paren_style_one_parameter_per_line` is `true`.
+- **PAREN002** starts each argument on a new line when `paren_style_one_argument_per_line` is `true`.
+- **PAREN003** starts each parameter on a new line when `paren_style_one_parameter_per_line` is `true`.
 
-The last two settings are independent. Set either to `false` or omit it to disable that rule. They apply to both single-line and already-wrapped lists with at least two items, and preserve existing line breaks, comments, and the placement of the first item relative to `(`. The separate closing-parenthesis setting applies once the list wraps.
+The last two settings are independent. Set either to `false` or omit it to disable that rule. They apply to nonempty lists when `(` and `)` are on different lines. This includes a line break before the first argument or parameter, even in a list with only one item. Existing line breaks and comments are preserved. Each item starts one indentation level deeper than the line containing `(`, using the configured `indent_style`, `indent_size`, and `tab_width`. When a multiline item moves, its continuation lines shift together. A method chain with leading dots gets at least one continuation indent beyond the item. Object initializer members and statements in lambda or anonymous method bodies start one level deeper than the expression that owns the braces. A closing brace on its own line aligns with that expression. Whitespace inside multiline strings and comments is preserved.
 
 ```csharp
 void Write(
@@ -37,10 +37,18 @@ void Write(
 
 The invocation settings cover method and constructor calls. The declaration settings cover methods, constructors, local functions, delegates, operators, and primary constructors. All three rules apply to nonempty lists with explicit parentheses.
 
-For example, with only the one-per-line settings enabled, `Log(message, count)` becomes:
+With the one-argument-per-line setting enabled, `Log(message, count)` stays on one line. An already-wrapped call like this:
 
 ```csharp
 Log(message,
+    count);
+```
+
+becomes:
+
+```csharp
+Log(
+    message,
     count);
 ```
 
@@ -50,13 +58,13 @@ Run `pwsh -File ./src/jasMIN.ParenStyleAnalyzer/Build-Packages.ps1` from the rep
 
 ## Use in Visual Studio
 
-Install the VSIX for editor-wide availability or add the NuGet package to the projects you want checked. Use one installation path in Visual Studio to avoid duplicate analyzer registration. In the editor, put the caret on a diagnostic and use **Quick Actions** (**Ctrl+.**) to apply **Place closing parenthesis**, **Put the next item on a new line**, or **Fix all**.
+Install the VSIX for editor-wide availability or add the NuGet package to the projects you want checked. Use one installation path in Visual Studio to avoid duplicate analyzer registration. In the editor, put the caret on a diagnostic and use **Quick Actions** (**Ctrl+.**) to apply **Place closing parenthesis**, **Format the list item**, or **Fix all**.
 
 For projects with the NuGet package, configure a **Code Cleanup** profile that includes **Fix all warnings and errors set in EditorConfig**, and run that profile. You can configure Visual Studio to run the profile on save. The built-in **Format Document** command (**Ctrl+K, Ctrl+D**) runs the whitespace formatter and does not invoke this code fix.
 
 ## Use from the CLI
 
-Add the NuGet package to each project that should enforce the rules. For a local feed, add the full path to the generated `artifacts` directory to your NuGet sources and run `dotnet add package ParenLayout --version 1.0.0` in the consumer project.
+Add the NuGet package to each project that should enforce the rules. For a local feed, add the full path to the generated `artifacts` directory to your NuGet sources and run `dotnet add package jasMIN.ParenStyleAnalyzer --version 1.0.0` in the consumer project.
 
 ```powershell
 dotnet format analyzers --diagnostics PAREN002 PAREN003
