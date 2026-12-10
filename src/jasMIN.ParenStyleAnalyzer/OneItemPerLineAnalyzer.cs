@@ -54,11 +54,20 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
 
     private static void ReportViolations<T>(SyntaxNodeAnalysisContext context, SeparatedSyntaxList<T> items,
         SyntaxToken open, SyntaxToken close, DiagnosticDescriptor rule) where T : SyntaxNode {
-        if (items.Count < 2 || open.IsMissing || close.IsMissing) {
+        if (items.Count == 0 || open.IsMissing || close.IsMissing) {
             return;
         }
 
         var text = context.Node.SyntaxTree.GetText(context.CancellationToken);
+        if (text.Lines.GetLineFromPosition(open.SpanStart).LineNumber ==
+            text.Lines.GetLineFromPosition(close.SpanStart).LineNumber) {
+            return;
+        }
+
+        if (TryGetBreak(text, open, out _)) {
+            context.ReportDiagnostic(Diagnostic.Create(rule, open.GetLocation()));
+        }
+
         for (int i = 0; i < items.Count - 1; i++) {
             var separator = items.GetSeparator(i);
             if (TryGetBreak(text, separator, out _)) {
@@ -67,23 +76,26 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         }
     }
 
-    internal static bool TryGetBreak(SourceText text, SyntaxToken separator, out TextSpan gap) {
+    internal static bool TryGetBreak(SourceText text, SyntaxToken precedingToken, out TextSpan gap) {
         gap = default;
-        if (!separator.IsKind(SyntaxKind.CommaToken) || separator.IsMissing) {
+        if (precedingToken.IsMissing ||
+            precedingToken.Kind() is not (SyntaxKind.OpenParenToken or SyntaxKind.CommaToken)) {
             return false;
         }
 
-        var previous = separator.GetPreviousToken(includeZeroWidth: true);
-        var next = separator.GetNextToken(includeZeroWidth: true);
-        if (previous.IsMissing || next.IsMissing ||
+        var previous = precedingToken.IsKind(SyntaxKind.OpenParenToken)
+            ? precedingToken
+            : precedingToken.GetPreviousToken(includeZeroWidth: true);
+        var next = precedingToken.GetNextToken(includeZeroWidth: true);
+        if (previous.IsMissing || next.IsMissing || next.IsKind(SyntaxKind.CloseParenToken) ||
             text.Lines.GetLineFromPosition(previous.Span.End).LineNumber !=
             text.Lines.GetLineFromPosition(next.SpanStart).LineNumber) {
             return false;
         }
 
-        // Insert after any inline comment between the comma and the following item.
+        // Insert after any inline comment before the following item.
         int start = next.SpanStart;
-        while (start > separator.Span.End && text[start - 1] is ' ' or '\t') {
+        while (start > precedingToken.Span.End && text[start - 1] is ' ' or '\t') {
             start--;
         }
 

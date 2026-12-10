@@ -29,9 +29,9 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
 
         var options = document.Project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GetOptions(root.SyntaxTree);
         foreach (var diagnostic in context.Diagnostics) {
-            var separator = root.FindToken(diagnostic.Location.SourceSpan.Start);
-            if (separator.Parent is not { } list || separator.Span != diagnostic.Location.SourceSpan ||
-                !OneItemPerLineAnalyzer.TryGetBreak(text, separator, out var gap)) {
+            var precedingToken = root.FindToken(diagnostic.Location.SourceSpan.Start);
+            if (precedingToken.Parent is not { } list || precedingToken.Span != diagnostic.Location.SourceSpan ||
+                !OneItemPerLineAnalyzer.TryGetBreak(text, precedingToken, out var gap)) {
                 continue;
             }
 

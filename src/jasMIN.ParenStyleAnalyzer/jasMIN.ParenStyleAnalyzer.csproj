@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <PackageId>ParenLayout</PackageId>
+    <PackageId>jasMIN.ParenStyleAnalyzer</PackageId>
     <Description>Formats closing parentheses in wrapped C# calls and declarations.</Description>
     <Version>1.0.0</Version>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -24,5 +24,12 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(BuildVsix)' == 'true'">
+    <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildVsix)' == 'true'">
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.5.38461" PrivateAssets="all" />
   </ItemGroup>
 </Project>
