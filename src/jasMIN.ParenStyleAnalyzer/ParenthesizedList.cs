@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -19,5 +21,32 @@ internal static class ParenthesizedList {
         }
 
         return position;
+    }
+
+    internal static bool TryGetBreak(SourceText text, SyntaxToken precedingToken, out TextSpan gap) {
+        gap = default;
+        if (precedingToken.IsMissing ||
+            precedingToken.Kind() is not (SyntaxKind.OpenParenToken or SyntaxKind.CommaToken)) {
+            return false;
+        }
+
+        var previous = precedingToken.IsKind(SyntaxKind.OpenParenToken)
+            ? precedingToken
+            : precedingToken.GetPreviousToken(includeZeroWidth: true);
+        var next = precedingToken.GetNextToken(includeZeroWidth: true);
+        if (previous.IsMissing || next.IsMissing || next.IsKind(SyntaxKind.CloseParenToken) ||
+            text.Lines.GetLineFromPosition(previous.Span.End).LineNumber !=
+            text.Lines.GetLineFromPosition(next.SpanStart).LineNumber) {
+            return false;
+        }
+
+        // Insert after any inline comment before the following item.
+        int start = next.SpanStart;
+        while (start > precedingToken.Span.End && text[start - 1] is ' ' or '\t') {
+            start--;
+        }
+
+        gap = TextSpan.FromBounds(start, next.SpanStart);
+        return true;
     }
 }

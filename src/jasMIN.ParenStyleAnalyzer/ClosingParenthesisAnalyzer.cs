@@ -12,8 +12,9 @@ namespace jasMIN.ParenStyleAnalyzer;
 public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     internal const string _id = "PAREN001";
     private static readonly DiagnosticDescriptor _rule = new(
-        _id, "Place closing parenthesis", "Put ')' {0}",
-        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        _id, "Use configured line breaks inside parentheses", "{0}",
+        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Apply the configured line breaks immediately inside the parentheses of an already-wrapped call or declaration.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(_rule);
@@ -31,68 +32,95 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     private static void Analyze(SyntaxNodeAnalysisContext context) {
         var options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Node.SyntaxTree);
         var text = context.Node.SyntaxTree.GetText(context.CancellationToken);
-        if (TryGetChange(context.Node, text, options, out var close, out var change)) {
-            context.ReportDiagnostic(Diagnostic.Create(_rule, close.GetLocation(),
-                string.IsNullOrEmpty(change.NewText) ? "on the last item's line" : "on its own line"));
+        if (GetPlacement(context.Node, text, options) is not { } placement) {
+            return;
         }
+
+        string item = context.Node is ArgumentListSyntax ? "argument" : "parameter";
+        string message = GetMessage(item, placement.WrapFirstItem, placement.ClosingChange);
+        context.ReportDiagnostic(Diagnostic.Create(_rule, placement.Anchor.GetLocation(), message));
     }
 
-    internal static bool TryGetChange(SyntaxNode node, SourceText text, AnalyzerConfigOptions options,
-        out SyntaxToken close, out TextChange change) {
-        close = default;
-        change = default;
+    private static string GetMessage(string item, bool wrapFirstItem, TextChange? closingChange) {
+        if (wrapFirstItem) {
+            return closingChange.HasValue
+                ? "Add line breaks after '(' and before ')'"
+                : $"Move the first {item} to a new line";
+        }
+
+        return string.IsNullOrEmpty(closingChange?.NewText)
+            ? $"Move ')' to the last {item}'s line"
+            : "Move ')' to its own line";
+    }
+
+    internal static (SyntaxToken Anchor, bool WrapFirstItem, TextChange? ClosingChange)? GetPlacement(
+        SyntaxNode node, SourceText text, AnalyzerConfigOptions options) {
         SyntaxToken open;
+        SyntaxToken close;
         string key;
         switch (node) {
             case ArgumentListSyntax arguments when arguments.Arguments.Count > 0 &&
                 ParenthesizedList.IsInvocation(arguments):
                 open = arguments.OpenParenToken;
                 close = arguments.CloseParenToken;
-                key = "paren_style_wrap_before_invocation_endpar";
+                key = "paren_style_wrap_inside_invocation";
                 break;
             case ParameterListSyntax parameters when parameters.Parameters.Count > 0 &&
                 ParenthesizedList.IsDeclaration(parameters):
                 open = parameters.OpenParenToken;
                 close = parameters.CloseParenToken;
-                key = "paren_style_wrap_before_declaration_endpar";
+                key = "paren_style_wrap_inside_declaration";
                 break;
             default:
-                return false;
+                return null;
         }
 
         if (open.IsMissing || close.IsMissing ||
             !options.TryGetValue(key, out var value) || !bool.TryParse(value, out bool wrap)) {
-            return false;
-        }
-
-        var last = close.GetPreviousToken(includeZeroWidth: true);
-        if (last == open || last.IsMissing) {
-            return false;
+            return null;
         }
 
         var openingLine = text.Lines.GetLineFromPosition(open.SpanStart);
         var closingLine = text.Lines.GetLineFromPosition(close.SpanStart);
+        if (openingLine.LineNumber == closingLine.LineNumber) {
+            return null;
+        }
+
+        bool wrapFirstItem = wrap && ParenthesizedList.TryGetBreak(text, open, out _);
+        var closingChange = GetClosingChange(text, open, close, openingLine, closingLine, wrap);
+        if (!wrapFirstItem && closingChange is null) {
+            return null;
+        }
+
+        return (wrapFirstItem ? open : close, wrapFirstItem, closingChange);
+    }
+
+    private static TextChange? GetClosingChange(SourceText text, SyntaxToken open, SyntaxToken close,
+        TextLine openingLine, TextLine closingLine, bool wrap) {
+        var last = close.GetPreviousToken(includeZeroWidth: true);
+        if (last == open || last.IsMissing) {
+            return null;
+        }
+
         var lastLine = text.Lines.GetLineFromPosition(last.Span.End);
         bool hasClosingBreak = lastLine.LineNumber != closingLine.LineNumber;
-        if (openingLine.LineNumber == closingLine.LineNumber || wrap == hasClosingBreak) {
-            return false;
+        if (wrap == hasClosingBreak) {
+            return null;
         }
 
         // A comment or directive in the gap can make changing its line break unsafe.
         var gap = TextSpan.FromBounds(last.Span.End, close.SpanStart);
         if (!string.IsNullOrWhiteSpace(text.ToString(gap))) {
-            return false;
+            return null;
         }
 
         if (!wrap) {
-            change = new TextChange(gap, "");
-            return true;
+            return new TextChange(gap, "");
         }
 
         int indentEnd = ParenthesizedList.FindIndentEnd(text, openingLine);
         string indent = text.ToString(TextSpan.FromBounds(openingLine.Start, indentEnd));
         string eol = text.ToString(TextSpan.FromBounds(openingLine.End, openingLine.EndIncludingLineBreak));
-        change = new TextChange(gap, eol + indent);
-        return true;
+        return new TextChange(gap, eol + indent);
     }
 }

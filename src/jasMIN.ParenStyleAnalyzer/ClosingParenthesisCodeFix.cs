@@ -1,20 +1,25 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace jasMIN.ParenStyleAnalyzer;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ClosingParenthesisCodeFix)), Shared]
 public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
-    private const string _title = "Place closing parenthesis";
+    private const string _equivalenceKey = "Place list parentheses";
+    private static readonly FixAllProvider _fixAllProvider = ListFixAll.Create(GetChanges);
 
     public override ImmutableArray<string> FixableDiagnosticIds =>
         ImmutableArray.Create(ClosingParenthesisAnalyzer._id);
 
-    public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
+    public override FixAllProvider GetFixAllProvider() => _fixAllProvider;
 
     public override async Task RegisterCodeFixesAsync(CodeFixContext context) {
         var document = context.Document;
@@ -25,16 +30,33 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
         }
 
         var options = document.Project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GetOptions(root.SyntaxTree);
+        var indentation = new ItemIndentation(options);
         foreach (var diagnostic in context.Diagnostics) {
-            var node = root.FindToken(diagnostic.Location.SourceSpan.Start).Parent;
-            if (node is null ||
-                !ClosingParenthesisAnalyzer.TryGetChange(node, text, options, out var close, out var change) ||
-                close.Span != diagnostic.Location.SourceSpan) {
-                continue;
+            var token = root.FindToken(diagnostic.Location.SourceSpan.Start);
+            var changes = GetChanges(token, text, options, indentation).ToArray();
+            if (changes.Length > 0) {
+                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(),
+                    _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
             }
+        }
+    }
 
-            context.RegisterCodeFix(CodeAction.Create(_title,
-                _ => Task.FromResult(document.WithText(text.WithChanges(change))), _title), diagnostic);
+    private static IEnumerable<TextChange> GetChanges(SyntaxToken token, SourceText text,
+        AnalyzerConfigOptions options, ItemIndentation indentation) {
+        if (token.Parent is not { } list ||
+            ClosingParenthesisAnalyzer.GetPlacement(list, text, options) is not { } placement) {
+            yield break;
+        }
+
+        if (placement.WrapFirstItem) {
+            foreach (var change in OneItemPerLineCodeFix.GetItemChanges(
+                placement.Anchor, text, options, indentation, wrapFirstItem: true)) {
+                yield return change;
+            }
+        }
+
+        if (placement.ClosingChange is { } closingChange) {
+            yield return closingChange;
         }
     }
 }

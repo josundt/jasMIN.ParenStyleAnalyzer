@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -15,8 +16,8 @@ namespace jasMIN.ParenStyleAnalyzer;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(OneItemPerLineCodeFix)), Shared]
 public sealed class OneItemPerLineCodeFix : CodeFixProvider {
-    private const string _title = "Format the list item";
-    private static readonly FixAllProvider _fixAllProvider = FixAllProvider.Create(FixAllAsync);
+    private const string _equivalenceKey = "Format the list item";
+    private static readonly FixAllProvider _fixAllProvider = ListFixAll.Create((token, text, options, indentation) => GetItemChanges(token, text, options, indentation));
 
     public override ImmutableArray<string> FixableDiagnosticIds =>
         ImmutableArray.Create(OneItemPerLineAnalyzer._invocationId, OneItemPerLineAnalyzer._declarationId);
@@ -35,68 +36,16 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         var indentation = new ItemIndentation(options);
         foreach (var diagnostic in context.Diagnostics) {
             int position = diagnostic.Location.SourceSpan.Start;
-            var changes = GetChanges(root.FindToken(position), text, options, indentation).ToArray();
+            var changes = GetItemChanges(root.FindToken(position), text, options, indentation).ToArray();
             if (changes.Length > 0) {
-                context.RegisterCodeFix(CodeAction.Create(_title,
-                    _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _title), diagnostic);
+                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(),
+                    _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
             }
         }
     }
 
-    private static async Task<Document?> FixAllAsync(FixAllContext context, Document document,
-        ImmutableArray<Diagnostic> diagnostics) {
-        var root = await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        var text = await document.GetTextAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null) {
-            return document;
-        }
-
-        var options = document.Project.AnalyzerOptions.AnalyzerConfigOptionsProvider.GetOptions(root.SyntaxTree);
-        var indentation = new ItemIndentation(options);
-        var pending = diagnostics.Select(diagnostic => diagnostic.Location.SourceSpan.Start)
-            .Distinct()
-            .OrderBy(position => position)
-            .Select(position => (
-                Position: position,
-                Depth: root.FindToken(position).Parent?.Ancestors()
-                    .Count(node => node is ArgumentSyntax or ParameterSyntax) ?? 0))
-            .ToArray();
-
-        // Format outer items first so nested lists see their opening line's final indentation.
-        foreach (int depth in pending.Select(item => item.Depth).Distinct().OrderBy(depth => depth)) {
-            context.CancellationToken.ThrowIfCancellationRequested();
-
-            var changes = pending
-                .Where(item => item.Depth == depth)
-                .SelectMany(item => GetChanges(root.FindToken(item.Position), text, options, indentation))
-                .OrderBy(change => change.Span.Start)
-                .ToArray();
-
-            if (changes.Length == 0) {
-                continue;
-            }
-
-            int nextChange = 0;
-            int offset = 0;
-            for (int i = 0; i < pending.Length; i++) {
-                int position = pending[i].Position;
-                while (nextChange < changes.Length && changes[nextChange].Span.End <= position) {
-                    var change = changes[nextChange++];
-                    offset += (change.NewText?.Length ?? 0) - change.Span.Length;
-                }
-
-                pending[i].Position += offset;
-            }
-
-            text = text.WithChanges(changes);
-            root = await root.SyntaxTree.WithChangedText(text).GetRootAsync(context.CancellationToken).ConfigureAwait(false);
-        }
-
-        return document.WithText(text);
-    }
-
-    private static IEnumerable<TextChange> GetChanges(SyntaxToken precedingToken, SourceText text,
-        AnalyzerConfigOptions options, ItemIndentation indentation) {
+    internal static IEnumerable<TextChange> GetItemChanges(SyntaxToken precedingToken, SourceText text,
+        AnalyzerConfigOptions options, ItemIndentation indentation, bool wrapFirstItem = false) {
         var list = precedingToken.Parent;
         if (list is not (ArgumentListSyntax or ParameterListSyntax)) {
             yield break;
@@ -110,11 +59,16 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
 
         var openingLine = text.Lines.GetLineFromPosition(list.SpanStart);
         var itemLine = text.Lines.GetLineFromPosition(item.SpanStart);
-        int targetColumn = indentation.GetItemColumn(text, openingLine);
+        bool keepFirstItemInline = !wrapFirstItem && precedingToken.IsKind(SyntaxKind.OpenParenToken) &&
+            openingLine.LineNumber == itemLine.LineNumber;
+        int targetColumn = keepFirstItemInline
+            ? indentation.GetColumn(text, openingLine)
+            : indentation.GetItemColumn(text, openingLine);
         int delta = targetColumn - indentation.GetColumn(text, itemLine);
         string indent = indentation.CreateIndent(targetColumn);
 
-        if (GetFirstLineChange(precedingToken, item, text, options, itemLine, delta, indent) is { } firstLineChange) {
+        if (!keepFirstItemInline &&
+            GetFirstLineChange(precedingToken, item, text, options, itemLine, delta, indent) is { } firstLineChange) {
             yield return firstLineChange;
         }
 
@@ -125,7 +79,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
 
     private static TextChange? GetFirstLineChange(SyntaxToken precedingToken, SyntaxNode item, SourceText text,
         AnalyzerConfigOptions options, TextLine itemLine, int delta, string indent) {
-        if (OneItemPerLineAnalyzer.TryGetBreak(text, precedingToken, out var gap)) {
+        if (ParenthesizedList.TryGetBreak(text, precedingToken, out var gap)) {
             return new TextChange(gap, GetLineBreak(text, itemLine, options) + indent);
         }
 

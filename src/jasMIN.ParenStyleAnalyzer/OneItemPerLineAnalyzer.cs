@@ -15,11 +15,13 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
     internal const string _declarationId = "PAREN003";
 
     private static readonly DiagnosticDescriptor _invocationRule = new(
-        _invocationId, "Use one argument per line", "Place the argument on its own line one indent level deeper than '('",
-        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        _invocationId, "Separate and indent arguments in wrapped calls", "{0}",
+        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Separate subsequent arguments and align their indentation in already-wrapped calls.");
     private static readonly DiagnosticDescriptor _declarationRule = new(
-        _declarationId, "Use one parameter per line", "Place the parameter on its own line one indent level deeper than '('",
-        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        _declarationId, "Separate and indent parameters in wrapped declarations", "{0}",
+        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Separate subsequent parameters and align their indentation in already-wrapped declarations.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(_invocationRule, _declarationRule);
@@ -40,12 +42,12 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
             case ArgumentListSyntax arguments when ParenthesizedList.IsInvocation(arguments) &&
                 IsEnabled(options, "paren_style_one_argument_per_line"):
                 ReportViolations(context, arguments.Arguments, arguments.OpenParenToken,
-                    arguments.CloseParenToken, _invocationRule, options);
+                    arguments.CloseParenToken, _invocationRule, "argument", options);
                 break;
             case ParameterListSyntax parameters when ParenthesizedList.IsDeclaration(parameters) &&
                 IsEnabled(options, "paren_style_one_parameter_per_line"):
                 ReportViolations(context, parameters.Parameters, parameters.OpenParenToken,
-                    parameters.CloseParenToken, _declarationRule, options);
+                    parameters.CloseParenToken, _declarationRule, "parameter", options);
                 break;
             default:
                 break;
@@ -56,7 +58,8 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         options.TryGetValue(key, out var value) && bool.TryParse(value, out bool enabled) && enabled;
 
     private static void ReportViolations<T>(SyntaxNodeAnalysisContext context, SeparatedSyntaxList<T> items,
-        SyntaxToken open, SyntaxToken close, DiagnosticDescriptor rule, AnalyzerConfigOptions options) where T : SyntaxNode {
+        SyntaxToken open, SyntaxToken close, DiagnosticDescriptor rule, string itemKind,
+        AnalyzerConfigOptions options) where T : SyntaxNode {
         if (items.Count == 0 || open.IsMissing || close.IsMissing) {
             return;
         }
@@ -77,39 +80,32 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
             }
 
             var itemLine = text.Lines.GetLineFromPosition(item.SpanStart);
-            if (TryGetBreak(text, precedingToken, out _) ||
-                indentation.GetColumn(text, itemLine) != targetColumn ||
-                indentation.GetContinuationDelta(item, text, targetColumn, 0) != 0 ||
-                indentation.GetBraceBodyAdjustments(item, text, targetColumn, 0).Any()) {
-                context.ReportDiagnostic(Diagnostic.Create(rule, precedingToken.GetLocation()));
+            int itemColumn = i == 0 && itemLine.LineNumber == openingLine.LineNumber
+                ? indentation.GetColumn(text, openingLine)
+                : targetColumn;
+            string? message = GetMessage(item, itemKind, text, itemLine, itemColumn, indentation,
+                i > 0 && ParenthesizedList.TryGetBreak(text, precedingToken, out _));
+            if (message is not null) {
+                context.ReportDiagnostic(Diagnostic.Create(rule, precedingToken.GetLocation(), message));
             }
         }
     }
 
-    internal static bool TryGetBreak(SourceText text, SyntaxToken precedingToken, out TextSpan gap) {
-        gap = default;
-        if (precedingToken.IsMissing ||
-            precedingToken.Kind() is not (SyntaxKind.OpenParenToken or SyntaxKind.CommaToken)) {
-            return false;
+    private static string? GetMessage(SyntaxNode item, string itemKind, SourceText text, TextLine itemLine,
+        int itemColumn, ItemIndentation indentation, bool needsLineBreak) {
+        if (needsLineBreak) {
+            return $"Move the {itemKind} to its own line and indent it";
         }
 
-        var previous = precedingToken.IsKind(SyntaxKind.OpenParenToken)
-            ? precedingToken
-            : precedingToken.GetPreviousToken(includeZeroWidth: true);
-        var next = precedingToken.GetNextToken(includeZeroWidth: true);
-        if (previous.IsMissing || next.IsMissing || next.IsKind(SyntaxKind.CloseParenToken) ||
-            text.Lines.GetLineFromPosition(previous.Span.End).LineNumber !=
-            text.Lines.GetLineFromPosition(next.SpanStart).LineNumber) {
-            return false;
+        if (indentation.GetColumn(text, itemLine) != itemColumn) {
+            return $"Correct the {itemKind} indentation";
         }
 
-        // Insert after any inline comment before the following item.
-        int start = next.SpanStart;
-        while (start > precedingToken.Span.End && text[start - 1] is ' ' or '\t') {
-            start--;
+        if (indentation.GetContinuationDelta(item, text, itemColumn, 0) != 0 ||
+            indentation.GetBraceBodyAdjustments(item, text, itemColumn, 0).Any()) {
+            return $"Correct the indentation inside the {itemKind}";
         }
 
-        gap = TextSpan.FromBounds(start, next.SpanStart);
-        return true;
+        return null;
     }
 }
