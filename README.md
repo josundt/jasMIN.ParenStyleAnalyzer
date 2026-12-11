@@ -15,10 +15,10 @@ paren_style_wrap_inside_declaration = true
 paren_style_wrap_inside_statement = true
 paren_style_one_argument_per_line = true
 paren_style_one_parameter_per_line = true
-dotnet_diagnostic.PAREN001.severity = warning
-dotnet_diagnostic.PAREN002.severity = warning
-dotnet_diagnostic.PAREN003.severity = warning
-dotnet_diagnostic.PAREN004.severity = warning
+dotnet_diagnostic.PAREN001.severity = suggestion
+dotnet_diagnostic.PAREN002.severity = suggestion
+dotnet_diagnostic.PAREN003.severity = suggestion
+dotnet_diagnostic.PAREN004.severity = suggestion
 ```
 
 - **PAREN001** controls breaks at the parentheses. Set `paren_style_wrap_inside_invocation` for calls or `paren_style_wrap_inside_declaration` for declarations. With `true`, the first item starts on a new line after `(` and the closing `)` gets its own line. With `false`, the closing `)` moves to the last item's line and any existing opening break is preserved. Omitting the setting leaves both breaks as written.
@@ -121,18 +121,18 @@ Run `pwsh -File ./src/Build-Packages.ps1` from the repository root. It restores 
 
 Install the VSIX for editor-wide availability or add the NuGet package to the projects you want checked. Use one installation path in Visual Studio to avoid duplicate analyzer registration. In the editor, put the caret on a diagnostic and use **Quick Actions** (**Ctrl+.**). The action describes the specific fix, such as **Add line breaks after '(' and before ')'**, **Move the argument to its own line and indent it**, or **Correct the parameter indentation**. Use **Fix all** to apply the rule across a file, project, or solution.
 
-For projects with the NuGet package, configure a **Code Cleanup** profile that includes **Fix all warnings and errors set in EditorConfig**, and run that profile. You can configure Visual Studio to run the profile on save. The built-in **Format Document** command (**Ctrl+K, Ctrl+D**) runs the whitespace formatter and does not invoke this code fix.
+For projects with the NuGet package, set the PAREN diagnostics to `warning` or `error` to include them in a **Code Cleanup** profile with **Fix all warnings and errors set in EditorConfig** enabled. You can configure Visual Studio to run the profile on save. The built-in **Format Document** command (**Ctrl+K, Ctrl+D**) runs the whitespace formatter and does not invoke this code fix.
 
 ## Use from the CLI
 
 Add the NuGet package to each project that should enforce the rules. For a local feed, add the full path to the generated `artifacts` directory to your NuGet sources and run `dotnet add package jasMIN.ParenStyleAnalyzer --version 1.0.0` in the consumer project.
 
 ```powershell
-dotnet format analyzers --diagnostics PAREN002 PAREN003
-dotnet format analyzers --diagnostics PAREN001 PAREN004
-dotnet format analyzers --diagnostics PAREN001 PAREN002 PAREN003 PAREN004 --verify-no-changes
+dotnet format analyzers --severity info --diagnostics PAREN002 PAREN003
+dotnet format analyzers --severity info --diagnostics PAREN001 PAREN004
+dotnet format analyzers --severity info --diagnostics PAREN001 PAREN002 PAREN003 PAREN004 --verify-no-changes
 ```
 
-The first command formats items in already-wrapped lists, and the second applies the parenthesis line-break settings. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
+The first command formats items in already-wrapped lists, and the second applies the parenthesis line-break settings. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Use `--severity info` to include diagnostics configured as `suggestion`. To run the full formatter and include suggestions, use `dotnet format --severity info`. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.
 
 [Microsoft's dotnet format documentation](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format)
