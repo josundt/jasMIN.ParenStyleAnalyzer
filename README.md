@@ -1,8 +1,8 @@
 # jasMIN.ParenStyleAnalyzer
 
-jasMIN.ParenStyleAnalyzer provides Roslyn analyzers and code fixes for closing parenthesis placement and line breaks between arguments and parameters in C#.
+jasMIN.ParenStyleAnalyzer provides Roslyn analyzers and code fixes for line breaks inside parentheses in C# calls, declarations, and statement headers.
 
-**Only already-wrapped argument and parameter lists are checked.** All three rules apply only when a call or declaration has a nonempty list with its opening `(` and closing `)` on different lines. A list with both parentheses on the same line stays as written, even if the declaration body or the rest of the statement spans multiple lines.
+**Only already-wrapped parentheses are checked.** The applicable opening `(` and closing `)` must be on different lines. A call, declaration, or statement header with both parentheses on the same line stays as written, even when its body spans multiple lines.
 
 ## Configure
 
@@ -12,18 +12,21 @@ Add these settings to your repository's `.editorconfig`.
 [*.cs]
 paren_style_wrap_inside_invocation = true
 paren_style_wrap_inside_declaration = true
+paren_style_wrap_inside_statement = true
 paren_style_one_argument_per_line = true
 paren_style_one_parameter_per_line = true
 dotnet_diagnostic.PAREN001.severity = warning
 dotnet_diagnostic.PAREN002.severity = warning
 dotnet_diagnostic.PAREN003.severity = warning
+dotnet_diagnostic.PAREN004.severity = warning
 ```
 
 - **PAREN001** controls breaks at the parentheses. Set `paren_style_wrap_inside_invocation` for calls or `paren_style_wrap_inside_declaration` for declarations. With `true`, the first item starts on a new line after `(` and the closing `)` gets its own line. With `false`, the closing `)` moves to the last item's line and any existing opening break is preserved. Omitting the setting leaves both breaks as written.
 - **PAREN002** separates arguments onto their own lines when `paren_style_one_argument_per_line` is `true`.
 - **PAREN003** separates parameters onto their own lines when `paren_style_one_parameter_per_line` is `true`.
+- **PAREN004** wraps inside statement header parentheses when `paren_style_wrap_inside_statement` is `true`.
 
-The last two settings are independent. Set either to `false` or omit it to disable that rule. They apply to nonempty lists when `(` and `)` are on different lines. A first item on the opening line stays there with these rules alone. Items on separate lines start one indentation level deeper than the line containing `(`, using the configured `indent_style`, `indent_size`, and `tab_width`. When a multiline item moves, its continuation lines shift together. A method chain with leading dots gets at least one continuation indent beyond the item. Object initializer members and statements in lambda or anonymous method bodies start one level deeper than the expression that owns the braces. A closing brace on its own line aligns with that expression. Whitespace inside multiline strings and comments is preserved.
+The one-item-per-line settings are independent. Set either to `false` or omit it to disable that rule. They apply to nonempty lists when `(` and `)` are on different lines. A first item on the opening line stays there with these rules alone. Items on separate lines start one indentation level deeper than the line containing `(`, using the configured `indent_style`, `indent_size`, and `tab_width`. When a multiline item moves, its continuation lines shift together. A method chain with leading dots gets at least one continuation indent beyond the item. Object initializer members and statements in lambda or anonymous method bodies start one level deeper than the expression that owns the braces. A closing brace on its own line aligns with that expression. Whitespace inside multiline strings and comments is preserved.
 
 ```csharp
 void Write(
@@ -39,7 +42,7 @@ void Write(
 }
 ```
 
-The invocation settings cover method and constructor calls. The declaration settings cover methods, constructors, local functions, delegates, operators, and primary constructors. All three rules apply to nonempty lists with explicit parentheses.
+The invocation settings cover method and constructor calls. The declaration settings cover methods, constructors, local functions, delegates, operators, and primary constructors. The call and declaration rules apply to nonempty lists with explicit parentheses.
 
 With only the one-argument-per-line setting enabled, `Record(message, count, category)` stays on one line. An already-wrapped call like this:
 
@@ -68,7 +71,46 @@ Record(
 
 Set `paren_style_wrap_inside_declaration = true` to apply the same opening and closing breaks to wrapped parameter lists in declarations.
 
+### Statement headers
+
+`paren_style_wrap_inside_statement = true` puts the contents of a wrapped header on a new line after `(` and moves `)` to its own line. For `if` (including `else if`), the break after `(` is optional and the existing choice is preserved. Set the option to `false` or omit it to disable the rule.
+
+The rule covers `if`, `while`, `do ... while`, `for`, `foreach` (including deconstruction and `await foreach`), `switch` statements, `lock`, `using` and `await using` statements, `fixed`, and both the exception declaration and the `when` filter of a `catch` clause. Parenthesized expressions, casts, and patterns are outside the scope of this setting.
+
+For example, these already-wrapped headers:
+
+```csharp
+while (hasWork &&
+    canContinue) {
+    Process();
+}
+
+if (hasWork &&
+    canContinue) {
+    Process();
+}
+```
+
+become:
+
+```csharp
+while (
+    hasWork &&
+    canContinue
+) {
+    Process();
+}
+
+if (hasWork &&
+    canContinue
+) {
+    Process();
+}
+```
+
 ## Build from source
+
+Set the release version once in the analyzer project's `<Version>` property. The build uses it for both the NuGet package and the VSIX.
 
 Run `pwsh -File ./src/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
 
@@ -84,8 +126,8 @@ Add the NuGet package to each project that should enforce the rules. For a local
 
 ```powershell
 dotnet format analyzers --diagnostics PAREN002 PAREN003
-dotnet format analyzers --diagnostics PAREN001
-dotnet format analyzers --diagnostics PAREN001 PAREN002 PAREN003 --verify-no-changes
+dotnet format analyzers --diagnostics PAREN001 PAREN004
+dotnet format analyzers --diagnostics PAREN001 PAREN002 PAREN003 PAREN004 --verify-no-changes
 ```
 
 The first command formats items in already-wrapped lists, and the second applies the parenthesis line-break settings. The last command exits nonzero when changes are needed, so it can run in CI. Run the commands from the consumer project or solution directory, or supply the path explicitly. Plain `dotnet format` includes the analyzer pass. The VSIX is an editor installation, while the project package supplies the analyzer to the CLI.

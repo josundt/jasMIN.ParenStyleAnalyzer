@@ -11,13 +11,19 @@ namespace jasMIN.ParenStyleAnalyzer;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     internal const string _id = "PAREN001";
+    internal const string _headerId = "PAREN004";
     private static readonly DiagnosticDescriptor _rule = new(
         _id, "Use configured line breaks inside parentheses", "{0}",
         "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Apply the configured line breaks immediately inside the parentheses of an already-wrapped call or declaration.");
 
+    private static readonly DiagnosticDescriptor _headerRule = new(
+        _headerId, "Wrap inside statement header parentheses", "{0}",
+        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Add line breaks inside parentheses of already-wrapped statement headers. The break after '(' is optional for if statements.");
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(_rule);
+        ImmutableArray.Create(_rule, _headerRule);
 
     public override void Initialize(AnalysisContext context) {
         if (context is null) {
@@ -27,6 +33,11 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.ArgumentList, SyntaxKind.ParameterList);
+        context.RegisterSyntaxNodeAction(AnalyzeHeader,
+            SyntaxKind.IfStatement, SyntaxKind.WhileStatement, SyntaxKind.DoStatement, SyntaxKind.ForStatement,
+            SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.SwitchStatement,
+            SyntaxKind.UsingStatement, SyntaxKind.LockStatement, SyntaxKind.FixedStatement,
+            SyntaxKind.CatchDeclaration, SyntaxKind.CatchFilterClause);
     }
 
     private static void Analyze(SyntaxNodeAnalysisContext context) {
@@ -93,6 +104,61 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         }
 
         return (wrapFirstItem ? open : close, wrapFirstItem, closingChange);
+    }
+
+    private static void AnalyzeHeader(SyntaxNodeAnalysisContext context) {
+        var options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Node.SyntaxTree);
+        var text = context.Node.SyntaxTree.GetText(context.CancellationToken);
+        if (GetHeaderPlacement(context.Node, text, options) is not { } placement) {
+            return;
+        }
+
+        string message = placement.OpeningGap.HasValue && !placement.ClosingChange.HasValue
+            ? "Add a line break after '('"
+            : GetMessage("header", placement.OpeningGap.HasValue, placement.ClosingChange);
+        context.ReportDiagnostic(Diagnostic.Create(_headerRule, placement.Anchor.GetLocation(), message));
+    }
+
+    internal static (SyntaxToken Anchor, TextSpan? OpeningGap, TextChange? ClosingChange)? GetHeaderPlacement(
+        SyntaxNode node, SourceText text, AnalyzerConfigOptions options) {
+        if (!options.TryGetValue("paren_style_wrap_inside_statement", out var value) ||
+            !bool.TryParse(value, out bool wrap) || !wrap) {
+            return null;
+        }
+
+        var (open, close) = node switch {
+            IfStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            WhileStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            DoStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            ForStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            CommonForEachStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            SwitchStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            UsingStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            LockStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            FixedStatementSyntax statement => (statement.OpenParenToken, statement.CloseParenToken),
+            CatchDeclarationSyntax clause => (clause.OpenParenToken, clause.CloseParenToken),
+            CatchFilterClauseSyntax clause => (clause.OpenParenToken, clause.CloseParenToken),
+            _ => default
+        };
+        if (open.RawKind == 0 || open.IsMissing || close.IsMissing) {
+            return null;
+        }
+
+        var openingLine = text.Lines.GetLineFromPosition(open.SpanStart);
+        var closingLine = text.Lines.GetLineFromPosition(close.SpanStart);
+        if (openingLine.LineNumber == closingLine.LineNumber) {
+            return null;
+        }
+
+        TextSpan? openingGap = node is not IfStatementSyntax && ParenthesizedList.TryGetBreak(text, open, out var gap)
+            ? gap
+            : null;
+        var closingChange = GetClosingChange(text, open, close, openingLine, closingLine, wrap: true);
+        if (!openingGap.HasValue && !closingChange.HasValue) {
+            return null;
+        }
+
+        return (openingGap.HasValue ? open : close, openingGap, closingChange);
     }
 
     private static TextChange? GetClosingChange(SourceText text, SyntaxToken open, SyntaxToken close,

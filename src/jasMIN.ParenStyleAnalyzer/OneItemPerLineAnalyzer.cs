@@ -24,7 +24,7 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         description: "Separate subsequent parameters and align their indentation in already-wrapped declarations.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(_invocationRule, _declarationRule);
+        [_invocationRule, _declarationRule];
 
     public override void Initialize(AnalysisContext context) {
         if (context is null) {

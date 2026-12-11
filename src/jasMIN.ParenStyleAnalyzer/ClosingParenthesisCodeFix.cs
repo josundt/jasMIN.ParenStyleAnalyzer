@@ -18,7 +18,7 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
     private static readonly FixAllProvider _fixAllProvider = ListFixAll.Create(GetChanges);
 
     public override ImmutableArray<string> FixableDiagnosticIds =>
-        ImmutableArray.Create(ClosingParenthesisAnalyzer._id);
+        ImmutableArray.Create(ClosingParenthesisAnalyzer._id, ClosingParenthesisAnalyzer._headerId);
 
     public override FixAllProvider GetFixAllProvider() => _fixAllProvider;
 
@@ -44,8 +44,25 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
 
     private static IEnumerable<TextChange> GetChanges(SyntaxToken token, SourceText text,
         AnalyzerConfigOptions options, ItemIndentation indentation) {
-        if (token.Parent is not { } list ||
-            ClosingParenthesisAnalyzer.GetPlacement(list, text, options) is not { } placement) {
+        if (token.Parent is not { } list) {
+            yield break;
+        }
+
+        if (ClosingParenthesisAnalyzer.GetHeaderPlacement(list, text, options) is { } header) {
+            if (header.OpeningGap is { } gap) {
+                var line = text.Lines.GetLineFromPosition(header.Anchor.SpanStart);
+                string indent = indentation.CreateIndent(indentation.GetItemColumn(text, line));
+                yield return new TextChange(gap, ParenthesizedList.GetLineBreak(text, line, options) + indent);
+            }
+
+            if (header.ClosingChange is { } headerClosingChange) {
+                yield return headerClosingChange;
+            }
+
+            yield break;
+        }
+
+        if (ClosingParenthesisAnalyzer.GetPlacement(list, text, options) is not { } placement) {
             yield break;
         }
 

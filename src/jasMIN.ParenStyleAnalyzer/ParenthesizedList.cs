@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
 namespace jasMIN.ParenStyleAnalyzer;
@@ -48,5 +49,28 @@ internal static class ParenthesizedList {
 
         gap = TextSpan.FromBounds(start, next.SpanStart);
         return true;
+    }
+
+    internal static string GetLineBreak(SourceText text, TextLine line, AnalyzerConfigOptions options) {
+        if (options.TryGetValue("end_of_line", out var value)) {
+            switch (value) {
+                case "lf":
+                    return "\n";
+                case "crlf":
+                    return "\r\n";
+                case "cr":
+                    return "\r";
+                default:
+                    break;
+            }
+        }
+
+        if (line.End == line.EndIncludingLineBreak && line.LineNumber > 0) {
+            line = text.Lines[line.LineNumber - 1];
+        }
+
+        return line.End == line.EndIncludingLineBreak
+            ? "\n"
+            : text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
     }
 }

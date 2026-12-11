@@ -21,7 +21,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
     private static readonly FixAllProvider _fixAllProvider = ListFixAll.Create((token, text, options, indentation) => GetItemChanges(token, text, options, indentation));
 
     public override ImmutableArray<string> FixableDiagnosticIds =>
-        ImmutableArray.Create(OneItemPerLineAnalyzer._invocationId, OneItemPerLineAnalyzer._declarationId);
+        [OneItemPerLineAnalyzer._invocationId, OneItemPerLineAnalyzer._declarationId];
 
     public override FixAllProvider GetFixAllProvider() => _fixAllProvider;
 
@@ -81,7 +81,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
     private static TextChange? GetFirstLineChange(SyntaxToken precedingToken, SyntaxNode item, SourceText text,
         AnalyzerConfigOptions options, TextLine itemLine, int delta, string indent) {
         if (ParenthesizedList.TryGetBreak(text, precedingToken, out var gap)) {
-            return new TextChange(gap, GetLineBreak(text, itemLine, options) + indent);
+            return new TextChange(gap, ParenthesizedList.GetLineBreak(text, itemLine, options) + indent);
         }
 
         if (delta == 0) {
@@ -101,7 +101,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         }
 
         return new TextChange(TextSpan.FromBounds(start, item.SpanStart),
-            GetLineBreak(text, itemLine, options) + indent);
+            ParenthesizedList.GetLineBreak(text, itemLine, options) + indent);
     }
 
     private static IEnumerable<TextChange> GetContinuationChanges(SyntaxNode item, SourceText text,
@@ -153,28 +153,5 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
             token.SpanStart < position && token.Span.Contains(position) ||
             token.Parent?.AncestorsAndSelf().Any(node =>
                 node is InterpolatedStringExpressionSyntax && node.SpanStart < position) == true;
-    }
-
-    private static string GetLineBreak(SourceText text, TextLine line, AnalyzerConfigOptions options) {
-        if (options.TryGetValue("end_of_line", out var value)) {
-            switch (value) {
-                case "lf":
-                    return "\n";
-                case "crlf":
-                    return "\r\n";
-                case "cr":
-                    return "\r";
-                default:
-                    break;
-            }
-        }
-
-        if (line.End == line.EndIncludingLineBreak && line.LineNumber > 0) {
-            line = text.Lines[line.LineNumber - 1];
-        }
-
-        return line.End == line.EndIncludingLineBreak
-            ? "\n"
-            : text.ToString(TextSpan.FromBounds(line.End, line.EndIncludingLineBreak));
     }
 }

@@ -33,11 +33,12 @@ internal static class ListFixAll {
             .OrderBy(position => position)
             .Select(position => (
                 Position: position,
-                Depth: root.FindToken(position).Parent?.Ancestors()
-                    .Count(node => node is ArgumentSyntax or ParameterSyntax) ?? 0))
+                Depth: root.FindToken(position).Parent?.AncestorsAndSelf().Count(node =>
+                    node is ArgumentSyntax or ParameterSyntax or StatementSyntax or CatchFilterClauseSyntax) ?? 0))
             .ToArray();
 
-        // Format outer items first so nested lists see their opening line's final indentation.
+        // Format outer edits first so nested headers use their final indentation.
+        // A catch filter runs after its declaration because the declaration can move the when clause.
         foreach (int depth in pending.Select(item => item.Depth).Distinct().OrderBy(depth => depth)) {
             context.CancellationToken.ThrowIfCancellationRequested();
 
