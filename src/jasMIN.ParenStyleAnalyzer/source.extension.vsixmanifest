@@ -15,6 +15,6 @@
   </Prerequisites>
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Analyzer" Path="jasMIN.ParenStyleAnalyzer.dll" />
-    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="jasMIN.ParenStyleAnalyzer.dll" />
+    <Asset Type="Microsoft.VisualStudio.MefComponent" Path="jasMIN.ParenStyleAnalyzer.CodeFixes.dll" />
   </Assets>
 </PackageManifest>

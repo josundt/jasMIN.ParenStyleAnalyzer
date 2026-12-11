@@ -26,8 +26,10 @@ internal static class ParenthesizedList {
 
     internal static bool TryGetBreak(SourceText text, SyntaxToken precedingToken, out TextSpan gap) {
         gap = default;
-        if (precedingToken.IsMissing ||
-            precedingToken.Kind() is not (SyntaxKind.OpenParenToken or SyntaxKind.CommaToken)) {
+        if (
+            precedingToken.IsMissing ||
+            precedingToken.Kind() is not (SyntaxKind.OpenParenToken or SyntaxKind.CommaToken)
+        ) {
             return false;
         }
 
@@ -35,9 +37,11 @@ internal static class ParenthesizedList {
             ? precedingToken
             : precedingToken.GetPreviousToken(includeZeroWidth: true);
         var next = precedingToken.GetNextToken(includeZeroWidth: true);
-        if (previous.IsMissing || next.IsMissing || next.IsKind(SyntaxKind.CloseParenToken) ||
+        if (
+            previous.IsMissing || next.IsMissing || next.IsKind(SyntaxKind.CloseParenToken) ||
             text.Lines.GetLineFromPosition(previous.Span.End).LineNumber !=
-            text.Lines.GetLineFromPosition(next.SpanStart).LineNumber) {
+            text.Lines.GetLineFromPosition(next.SpanStart).LineNumber
+        ) {
             return false;
         }
 

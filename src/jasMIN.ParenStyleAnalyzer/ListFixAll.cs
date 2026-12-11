@@ -11,15 +11,25 @@ using System.Threading.Tasks;
 namespace jasMIN.ParenStyleAnalyzer;
 
 internal static class ListFixAll {
-    internal delegate IEnumerable<TextChange> GetListChanges(SyntaxToken token, SourceText text,
-        AnalyzerConfigOptions options, ItemIndentation indentation);
+    internal delegate IEnumerable<TextChange> GetListChanges(
+        SyntaxToken token,
+        SourceText text,
+        AnalyzerConfigOptions options,
+        ItemIndentation indentation
+    );
 
     internal static FixAllProvider Create(GetListChanges getChanges) =>
-        FixAllProvider.Create((context, document, diagnostics) =>
-            FixAllAsync(context, document, diagnostics, getChanges));
+        FixAllProvider.Create(
+            (context, document, diagnostics) =>
+                FixAllAsync(context, document, diagnostics, getChanges)
+        );
 
-    private static async Task<Document?> FixAllAsync(FixAllContext context, Document document,
-        ImmutableArray<Diagnostic> diagnostics, GetListChanges getChanges) {
+    private static async Task<Document?> FixAllAsync(
+        FixAllContext context,
+        Document document,
+        ImmutableArray<Diagnostic> diagnostics,
+        GetListChanges getChanges
+    ) {
         var root = await document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var text = await document.GetTextAsync(context.CancellationToken).ConfigureAwait(false);
         if (root is null) {
@@ -31,10 +41,14 @@ internal static class ListFixAll {
         var pending = diagnostics.Select(diagnostic => diagnostic.Location.SourceSpan.Start)
             .Distinct()
             .OrderBy(position => position)
-            .Select(position => (
-                Position: position,
-                Depth: root.FindToken(position).Parent?.AncestorsAndSelf().Count(node =>
-                    node is ArgumentSyntax or ParameterSyntax or StatementSyntax or CatchFilterClauseSyntax) ?? 0))
+            .Select(
+                position => (
+                    Position: position,
+                    Depth: root.FindToken(position).Parent?.AncestorsAndSelf().Count(
+                        node =>
+                            node is ArgumentSyntax or ParameterSyntax or StatementSyntax or CatchFilterClauseSyntax
+                    ) ?? 0)
+            )
             .ToArray();
 
         // Format outer edits first so nested headers use their final indentation.

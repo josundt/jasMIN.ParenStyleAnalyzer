@@ -39,14 +39,25 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
             int position = diagnostic.Location.SourceSpan.Start;
             var changes = GetItemChanges(root.FindToken(position), text, options, indentation).ToArray();
             if (changes.Length > 0) {
-                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(CultureInfo.InvariantCulture),
-                    _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
+                context.RegisterCodeFix(
+                    CodeAction.Create(
+                        diagnostic.GetMessage(CultureInfo.InvariantCulture),
+                        _ => Task.FromResult(document.WithText(text.WithChanges(changes))),
+                        _equivalenceKey
+                    ),
+                    diagnostic
+                );
             }
         }
     }
 
-    internal static IEnumerable<TextChange> GetItemChanges(SyntaxToken precedingToken, SourceText text,
-        AnalyzerConfigOptions options, ItemIndentation indentation, bool wrapFirstItem = false) {
+    internal static IEnumerable<TextChange> GetItemChanges(
+        SyntaxToken precedingToken,
+        SourceText text,
+        AnalyzerConfigOptions options,
+        ItemIndentation indentation,
+        bool wrapFirstItem = false
+    ) {
         var list = precedingToken.Parent;
         if (list is not (ArgumentListSyntax or ParameterListSyntax)) {
             yield break;
@@ -68,8 +79,10 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         int delta = targetColumn - indentation.GetColumn(text, itemLine);
         string indent = indentation.CreateIndent(targetColumn);
 
-        if (!keepFirstItemInline &&
-            GetFirstLineChange(precedingToken, item, text, options, itemLine, delta, indent) is { } firstLineChange) {
+        if (
+            !keepFirstItemInline &&
+            GetFirstLineChange(precedingToken, item, text, options, itemLine, delta, indent) is { } firstLineChange
+        ) {
             yield return firstLineChange;
         }
 
@@ -78,8 +91,15 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         }
     }
 
-    private static TextChange? GetFirstLineChange(SyntaxToken precedingToken, SyntaxNode item, SourceText text,
-        AnalyzerConfigOptions options, TextLine itemLine, int delta, string indent) {
+    private static TextChange? GetFirstLineChange(
+        SyntaxToken precedingToken,
+        SyntaxNode item,
+        SourceText text,
+        AnalyzerConfigOptions options,
+        TextLine itemLine,
+        int delta,
+        string indent
+    ) {
         if (ParenthesizedList.TryGetBreak(text, precedingToken, out var gap)) {
             return new TextChange(gap, ParenthesizedList.GetLineBreak(text, itemLine, options) + indent);
         }
@@ -100,12 +120,20 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
             start--;
         }
 
-        return new TextChange(TextSpan.FromBounds(start, item.SpanStart),
-            ParenthesizedList.GetLineBreak(text, itemLine, options) + indent);
+        return new TextChange(
+            TextSpan.FromBounds(start, item.SpanStart),
+            ParenthesizedList.GetLineBreak(text, itemLine, options) + indent
+        );
     }
 
-    private static IEnumerable<TextChange> GetContinuationChanges(SyntaxNode item, SourceText text,
-        ItemIndentation indentation, TextLine itemLine, int targetColumn, int delta) {
+    private static IEnumerable<TextChange> GetContinuationChanges(
+        SyntaxNode item,
+        SourceText text,
+        ItemIndentation indentation,
+        TextLine itemLine,
+        int targetColumn,
+        int delta
+    ) {
         int continuationDelta = indentation.GetContinuationDelta(item, text, targetColumn, delta);
         var braceBodyAdjustments = indentation
             .GetBraceBodyAdjustments(item, text, targetColumn, continuationDelta).ToArray();
@@ -116,8 +144,10 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         int adjustmentIndex = 0;
         int lastLine = text.Lines.GetLineFromPosition(item.Span.End - 1).LineNumber;
         for (int lineNumber = itemLine.LineNumber + 1; lineNumber <= lastLine; lineNumber++) {
-            while (adjustmentIndex < braceBodyAdjustments.Length &&
-                braceBodyAdjustments[adjustmentIndex].LastLine < lineNumber) {
+            while (
+                adjustmentIndex < braceBodyAdjustments.Length &&
+                braceBodyAdjustments[adjustmentIndex].LastLine < lineNumber
+            ) {
                 adjustmentIndex++;
             }
 
@@ -125,15 +155,22 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
                 braceBodyAdjustments[adjustmentIndex].FirstLine <= lineNumber
                 ? braceBodyAdjustments[adjustmentIndex].Delta
                 : continuationDelta;
-            if (lineDelta != 0 &&
-                GetShiftedLineChange(item, text, indentation, text.Lines[lineNumber], lineDelta) is { } change) {
+            if (
+                lineDelta != 0 &&
+                GetShiftedLineChange(item, text, indentation, text.Lines[lineNumber], lineDelta) is { } change
+            ) {
                 yield return change;
             }
         }
     }
 
-    private static TextChange? GetShiftedLineChange(SyntaxNode item, SourceText text, ItemIndentation indentation,
-        TextLine line, int lineDelta) {
+    private static TextChange? GetShiftedLineChange(
+        SyntaxNode item,
+        SourceText text,
+        ItemIndentation indentation,
+        TextLine line,
+        int lineDelta
+    ) {
         int indentEnd = ParenthesizedList.FindIndentEnd(text, line);
         if (indentEnd == line.End || IsInsideMultilineContent(item, indentEnd)) {
             return null;
@@ -151,7 +188,9 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         var token = item.FindToken(position, findInsideTrivia: true);
         return (trivia.SpanStart < position && trivia.Span.Contains(position)) ||
             token.SpanStart < position && token.Span.Contains(position) ||
-            token.Parent?.AncestorsAndSelf().Any(node =>
-                node is InterpolatedStringExpressionSyntax && node.SpanStart < position) == true;
+            token.Parent?.AncestorsAndSelf().Any(
+                node =>
+                    node is InterpolatedStringExpressionSyntax && node.SpanStart < position
+            ) == true;
     }
 }

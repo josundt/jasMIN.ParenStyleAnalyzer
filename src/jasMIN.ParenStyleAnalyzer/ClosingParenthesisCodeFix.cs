@@ -18,7 +18,7 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
     private static readonly FixAllProvider _fixAllProvider = ListFixAll.Create(GetChanges);
 
     public override ImmutableArray<string> FixableDiagnosticIds =>
-        ImmutableArray.Create(ClosingParenthesisAnalyzer._id, ClosingParenthesisAnalyzer._headerId);
+        [ClosingParenthesisAnalyzer._id, ClosingParenthesisAnalyzer._headerId];
 
     public override FixAllProvider GetFixAllProvider() => _fixAllProvider;
 
@@ -36,14 +36,24 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
             var token = root.FindToken(diagnostic.Location.SourceSpan.Start);
             var changes = GetChanges(token, text, options, indentation).ToArray();
             if (changes.Length > 0) {
-                context.RegisterCodeFix(CodeAction.Create(diagnostic.GetMessage(CultureInfo.InvariantCulture),
-                    _ => Task.FromResult(document.WithText(text.WithChanges(changes))), _equivalenceKey), diagnostic);
+                context.RegisterCodeFix(
+                    CodeAction.Create(
+                        diagnostic.GetMessage(CultureInfo.InvariantCulture),
+                        _ => Task.FromResult(document.WithText(text.WithChanges(changes))),
+                        _equivalenceKey
+                    ),
+                    diagnostic
+                );
             }
         }
     }
 
-    private static IEnumerable<TextChange> GetChanges(SyntaxToken token, SourceText text,
-        AnalyzerConfigOptions options, ItemIndentation indentation) {
+    private static IEnumerable<TextChange> GetChanges(
+        SyntaxToken token,
+        SourceText text,
+        AnalyzerConfigOptions options,
+        ItemIndentation indentation
+    ) {
         if (token.Parent is not { } list) {
             yield break;
         }
@@ -67,8 +77,15 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
         }
 
         if (placement.WrapFirstItem) {
-            foreach (var change in OneItemPerLineCodeFix.GetItemChanges(
-                placement.Anchor, text, options, indentation, wrapFirstItem: true)) {
+            foreach (
+                var change in OneItemPerLineCodeFix.GetItemChanges(
+                    placement.Anchor,
+                    text,
+                    options,
+                    indentation,
+                    wrapFirstItem: true
+                )
+            ) {
                 yield return change;
             }
         }

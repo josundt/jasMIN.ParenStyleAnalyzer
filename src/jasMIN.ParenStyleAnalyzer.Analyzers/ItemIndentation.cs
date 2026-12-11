@@ -57,7 +57,11 @@ internal sealed class ItemIndentation {
     }
 
     internal IEnumerable<(int FirstLine, int LastLine, int Delta)> GetBraceBodyAdjustments(
-        SyntaxNode item, SourceText text, int targetColumn, int continuationDelta) {
+        SyntaxNode item,
+        SourceText text,
+        int targetColumn,
+        int continuationDelta
+    ) {
         if (GetBraceBody(item) is not { } body || body.Open.IsMissing || body.Close.IsMissing) {
             yield break;
         }
@@ -69,14 +73,30 @@ internal sealed class ItemIndentation {
             ? targetColumn
             : Math.Max(0, this.GetColumn(text, ownerLine) + continuationDelta);
 
-        foreach (var adjustment in this.GetBraceMemberAdjustments(
-            body.Body, text, braceLineNumber, baseColumn + this._indentSize, continuationDelta)) {
+        foreach (
+            var adjustment in this.GetBraceMemberAdjustments(
+                body.Body,
+                text,
+                braceLineNumber,
+                baseColumn + this._indentSize,
+                continuationDelta
+            )
+        ) {
             yield return adjustment;
         }
 
         var closeLine = text.Lines.GetLineFromPosition(body.Close.SpanStart);
-        if (this.TryGetBraceLineDelta(text, closeLine, body.Close.SpanStart,
-            braceLineNumber, baseColumn, continuationDelta, out int delta)) {
+        if (
+            this.TryGetBraceLineDelta(
+                text,
+                closeLine,
+                body.Close.SpanStart,
+                braceLineNumber,
+                baseColumn,
+                continuationDelta,
+                out int delta
+            )
+        ) {
             yield return (closeLine.LineNumber, closeLine.LineNumber, delta);
         }
     }
@@ -97,23 +117,44 @@ internal sealed class ItemIndentation {
     }
 
     private IEnumerable<(int FirstLine, int LastLine, int Delta)> GetBraceMemberAdjustments(
-        SyntaxNode body, SourceText text, int braceLineNumber, int memberColumn, int continuationDelta) {
+        SyntaxNode body,
+        SourceText text,
+        int braceLineNumber,
+        int memberColumn,
+        int continuationDelta
+    ) {
         foreach (var member in body.ChildNodes()) {
             if (member.Span.IsEmpty) {
                 continue;
             }
 
             var firstLine = text.Lines.GetLineFromPosition(member.SpanStart);
-            if (this.TryGetBraceLineDelta(text, firstLine, member.SpanStart,
-                braceLineNumber, memberColumn, continuationDelta, out int delta)) {
+            if (
+                this.TryGetBraceLineDelta(
+                    text,
+                    firstLine,
+                    member.SpanStart,
+                    braceLineNumber,
+                    memberColumn,
+                    continuationDelta,
+                    out int delta
+            )
+            ) {
                 int lastLine = text.Lines.GetLineFromPosition(member.Span.End - 1).LineNumber;
                 yield return (firstLine.LineNumber, lastLine, delta);
             }
         }
     }
 
-    private bool TryGetBraceLineDelta(SourceText text, TextLine line, int position,
-        int braceLineNumber, int targetColumn, int continuationDelta, out int delta) {
+    private bool TryGetBraceLineDelta(
+        SourceText text,
+        TextLine line,
+        int position,
+        int braceLineNumber,
+        int targetColumn,
+        int continuationDelta,
+        out int delta
+    ) {
         delta = 0;
         if (line.LineNumber <= braceLineNumber || position != ParenthesizedList.FindIndentEnd(text, line)) {
             return false;

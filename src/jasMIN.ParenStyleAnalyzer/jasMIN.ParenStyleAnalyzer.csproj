@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
+    <AssemblyName>jasMIN.ParenStyleAnalyzer.CodeFixes</AssemblyName>
     <PackageId>jasMIN.ParenStyleAnalyzer</PackageId>
     <Authors>josundt</Authors>
     <Company>jasMIN</Company>
@@ -12,18 +10,12 @@
     <RepositoryUrl>https://github.com/josundt/jasMIN.ParenStyleAnalyzer</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>csharp;roslyn;analyzers;formatting;editorconfig</PackageTags>
-    <Version>1.0.1</Version>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <DevelopmentDependency>true</DevelopmentDependency>
-    <AnalysisLevel>latest-all</AnalysisLevel>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591</NoWarn>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>jasMIN.ParenStyleAnalyzer.png</PackageIcon>
     <PackageLicenseExpression>ISC</PackageLicenseExpression>
-    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,17 +25,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
-    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.*" PrivateAssets="all" />
+    <ProjectReference Include="..\jasMIN.ParenStyleAnalyzer.Analyzers\jasMIN.ParenStyleAnalyzer.Analyzers.csproj">
+      <IncludeOutputGroupsInVSIX>BuiltProjectOutputGroup</IncludeOutputGroupsInVSIX>
+    </ProjectReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
+    <None Include="$(OutputPath)jasMIN.ParenStyleAnalyzer.dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs/" Visible="false" />
   </ItemGroup>
   <PropertyGroup Condition="'$(BuildVsix)' == 'true'">
     <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <TargetVsixContainerName>jasMIN.ParenStyleAnalyzer.vsix</TargetVsixContainerName>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup Condition="'$(BuildVsix)' == 'true'">
-    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.13.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="GetVsixVersion" Outputs="$(Version)" />
 </Project>

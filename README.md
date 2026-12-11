@@ -73,9 +73,9 @@ Set `paren_style_wrap_inside_declaration = true` to apply the same opening and c
 
 ### Statement headers
 
-`paren_style_wrap_inside_statement = true` puts the contents of a wrapped header on a new line after `(` and moves `)` to its own line. For `if` (including `else if`), the break after `(` is optional and the existing choice is preserved. Set the option to `false` or omit it to disable the rule.
+`paren_style_wrap_inside_statement = true` puts the contents of a wrapped header on a new line after `(` and moves `)` to its own line. Set the option to `false` or omit it to disable the rule.
 
-The rule covers `if`, `while`, `do ... while`, `for`, `foreach` (including deconstruction and `await foreach`), `switch` statements, `lock`, `using` and `await using` statements, `fixed`, and both the exception declaration and the `when` filter of a `catch` clause. Parenthesized expressions, casts, and patterns are outside the scope of this setting.
+The rule covers `if` (including `else if`), `while`, `do ... while`, `for`, `foreach` (including deconstruction and `await foreach`), `switch` statements, `lock`, `using` and `await using` statements, `fixed`, and both the exception declaration and the `when` filter of a `catch` clause. Parenthesized expressions, casts, and patterns are outside the scope of this setting.
 
 For example, these already-wrapped headers:
 
@@ -101,7 +101,8 @@ while (
     Process();
 }
 
-if (hasWork &&
+if (
+    hasWork &&
     canContinue
 ) {
     Process();
@@ -110,7 +111,9 @@ if (hasWork &&
 
 ## Build from source
 
-Set the release version once in the analyzer project's `<Version>` property. The build uses it for both the NuGet package and the VSIX.
+Set build dependency versions in `src/Directory.Packages.props`.
+
+Set the release version once in the `<Version>` property in `src/Directory.Build.props`. The build uses it for both the NuGet package and the VSIX.
 
 Run `pwsh -File ./src/Build-Packages.ps1` from the repository root. It restores Roslyn packages from your configured NuGet sources and writes the VSIX and NuGet package to the analyzer project's `artifacts/` directory. The VSIX targets x64 Visual Studio 2022 17.8 or later and Visual Studio 2026.
 

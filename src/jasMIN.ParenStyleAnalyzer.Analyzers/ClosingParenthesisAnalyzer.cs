@@ -13,17 +13,27 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     internal const string _id = "PAREN001";
     internal const string _headerId = "PAREN004";
     private static readonly DiagnosticDescriptor _rule = new(
-        _id, "Use configured line breaks inside parentheses", "{0}",
-        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
-        description: "Apply the configured line breaks immediately inside the parentheses of an already-wrapped call or declaration.");
+        _id,
+        "Use configured line breaks inside parentheses",
+        "{0}",
+        "Formatting",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Apply the configured line breaks immediately inside the parentheses of an already-wrapped call or declaration."
+    );
 
     private static readonly DiagnosticDescriptor _headerRule = new(
-        _headerId, "Wrap inside statement header parentheses", "{0}",
-        "Formatting", DiagnosticSeverity.Warning, isEnabledByDefault: true,
-        description: "Add line breaks inside parentheses of already-wrapped statement headers. The break after '(' is optional for if statements.");
+        _headerId,
+        "Wrap inside statement header parentheses",
+        "{0}",
+        "Formatting",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Add line breaks inside parentheses of already-wrapped statement headers."
+    );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(_rule, _headerRule);
+        [_rule, _headerRule];
 
     public override void Initialize(AnalysisContext context) {
         if (context is null) {
@@ -33,11 +43,21 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.ArgumentList, SyntaxKind.ParameterList);
-        context.RegisterSyntaxNodeAction(AnalyzeHeader,
-            SyntaxKind.IfStatement, SyntaxKind.WhileStatement, SyntaxKind.DoStatement, SyntaxKind.ForStatement,
-            SyntaxKind.ForEachStatement, SyntaxKind.ForEachVariableStatement, SyntaxKind.SwitchStatement,
-            SyntaxKind.UsingStatement, SyntaxKind.LockStatement, SyntaxKind.FixedStatement,
-            SyntaxKind.CatchDeclaration, SyntaxKind.CatchFilterClause);
+        context.RegisterSyntaxNodeAction(
+            AnalyzeHeader,
+            SyntaxKind.IfStatement,
+            SyntaxKind.WhileStatement,
+            SyntaxKind.DoStatement,
+            SyntaxKind.ForStatement,
+            SyntaxKind.ForEachStatement,
+            SyntaxKind.ForEachVariableStatement,
+            SyntaxKind.SwitchStatement,
+            SyntaxKind.UsingStatement,
+            SyntaxKind.LockStatement,
+            SyntaxKind.FixedStatement,
+            SyntaxKind.CatchDeclaration,
+            SyntaxKind.CatchFilterClause
+        );
     }
 
     private static void Analyze(SyntaxNodeAnalysisContext context) {
@@ -65,7 +85,10 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     }
 
     internal static (SyntaxToken Anchor, bool WrapFirstItem, TextChange? ClosingChange)? GetPlacement(
-        SyntaxNode node, SourceText text, AnalyzerConfigOptions options) {
+        SyntaxNode node,
+        SourceText text,
+        AnalyzerConfigOptions options
+    ) {
         SyntaxToken open;
         SyntaxToken close;
         string key;
@@ -86,8 +109,10 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
                 return null;
         }
 
-        if (open.IsMissing || close.IsMissing ||
-            !options.TryGetValue(key, out var value) || !bool.TryParse(value, out bool wrap)) {
+        if (
+            open.IsMissing || close.IsMissing ||
+            !options.TryGetValue(key, out var value) || !bool.TryParse(value, out bool wrap)
+        ) {
             return null;
         }
 
@@ -120,9 +145,14 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
     }
 
     internal static (SyntaxToken Anchor, TextSpan? OpeningGap, TextChange? ClosingChange)? GetHeaderPlacement(
-        SyntaxNode node, SourceText text, AnalyzerConfigOptions options) {
-        if (!options.TryGetValue("paren_style_wrap_inside_statement", out var value) ||
-            !bool.TryParse(value, out bool wrap) || !wrap) {
+        SyntaxNode node,
+        SourceText text,
+        AnalyzerConfigOptions options
+    ) {
+        if (
+            !options.TryGetValue("paren_style_wrap_inside_statement", out var value) ||
+            !bool.TryParse(value, out bool wrap) || !wrap
+        ) {
             return null;
         }
 
@@ -150,7 +180,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
             return null;
         }
 
-        TextSpan? openingGap = node is not IfStatementSyntax && ParenthesizedList.TryGetBreak(text, open, out var gap)
+        TextSpan? openingGap = ParenthesizedList.TryGetBreak(text, open, out var gap)
             ? gap
             : null;
         var closingChange = GetClosingChange(text, open, close, openingLine, closingLine, wrap: true);
@@ -161,8 +191,14 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         return (openingGap.HasValue ? open : close, openingGap, closingChange);
     }
 
-    private static TextChange? GetClosingChange(SourceText text, SyntaxToken open, SyntaxToken close,
-        TextLine openingLine, TextLine closingLine, bool wrap) {
+    private static TextChange? GetClosingChange(
+        SourceText text,
+        SyntaxToken open,
+        SyntaxToken close,
+        TextLine openingLine,
+        TextLine closingLine,
+        bool wrap
+    ) {
         var last = close.GetPreviousToken(includeZeroWidth: true);
         if (last == open || last.IsMissing) {
             return null;
