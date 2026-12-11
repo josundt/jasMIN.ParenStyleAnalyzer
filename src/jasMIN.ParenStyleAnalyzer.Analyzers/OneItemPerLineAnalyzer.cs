@@ -50,7 +50,7 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         var options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Node.SyntaxTree);
         switch (context.Node) {
             case ArgumentListSyntax arguments when ParenthesizedList.IsInvocation(arguments) &&
-                IsEnabled(options, "paren_style_one_argument_per_line"):
+                ParenthesizedList.GetStyleOption(options, "paren_style_one_argument_per_line") == true:
                 ReportViolations(
                     context,
                     arguments.Arguments,
@@ -62,7 +62,7 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
                 );
                 break;
             case ParameterListSyntax parameters when ParenthesizedList.IsDeclaration(parameters) &&
-                IsEnabled(options, "paren_style_one_parameter_per_line"):
+                ParenthesizedList.GetStyleOption(options, "paren_style_one_parameter_per_line") == true:
                 ReportViolations(
                     context,
                     parameters.Parameters,
@@ -77,9 +77,6 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
                 break;
         }
     }
-
-    private static bool IsEnabled(AnalyzerConfigOptions options, string key) =>
-        options.TryGetValue(key, out var value) && bool.TryParse(value, out bool enabled) && enabled;
 
     private static void ReportViolations<T>(
         SyntaxNodeAnalysisContext context,

@@ -44,10 +44,7 @@ internal static class ListFixAll {
             .Select(
                 position => (
                     Position: position,
-                    Depth: root.FindToken(position).Parent?.AncestorsAndSelf().Count(
-                        node =>
-                            node is ArgumentSyntax or ParameterSyntax or StatementSyntax or CatchFilterClauseSyntax
-                    ) ?? 0)
+                    Depth: GetEditDepth(root.FindToken(position)))
             )
             .ToArray();
 
@@ -84,4 +81,7 @@ internal static class ListFixAll {
 
         return document.WithText(text);
     }
+
+    private static int GetEditDepth(SyntaxToken token) =>
+        token.Parent?.AncestorsAndSelf().Sum(node => node is CatchFilterClauseSyntax ? 2 : 1) ?? 0;
 }

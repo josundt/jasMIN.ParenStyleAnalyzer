@@ -68,11 +68,20 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         }
 
         string item = context.Node is ArgumentListSyntax ? "argument" : "parameter";
-        string message = GetMessage(item, placement.WrapFirstItem, placement.ClosingChange);
+        string message = GetMessage(item, placement.WrapFirstItem, placement.ClosingChange, text);
         context.ReportDiagnostic(Diagnostic.Create(_rule, placement.Anchor.GetLocation(), message));
     }
 
-    private static string GetMessage(string item, bool wrapFirstItem, TextChange? closingChange) {
+    private static string GetMessage(string item, bool wrapFirstItem, TextChange? closingChange, SourceText text) {
+        if (closingChange is { } change &&
+            text.Lines.GetLineFromPosition(change.Span.Start).LineNumber ==
+                text.Lines.GetLineFromPosition(change.Span.End).LineNumber &&
+            (change.NewText ?? "").IndexOfAny(['\r', '\n']) < 0) {
+            return wrapFirstItem
+                ? "Add a line break after '(' and align ')'"
+                : "Align ')' with the opening line";
+        }
+
         if (wrapFirstItem) {
             return closingChange.HasValue
                 ? "Add line breaks after '(' and before ')'"
@@ -111,7 +120,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
 
         if (
             open.IsMissing || close.IsMissing ||
-            !options.TryGetValue(key, out var value) || !bool.TryParse(value, out bool wrap)
+            ParenthesizedList.GetStyleOption(options, key) is not bool wrap
         ) {
             return null;
         }
@@ -140,7 +149,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
 
         string message = placement.OpeningGap.HasValue && !placement.ClosingChange.HasValue
             ? "Add a line break after '('"
-            : GetMessage("header", placement.OpeningGap.HasValue, placement.ClosingChange);
+            : GetMessage("header", placement.OpeningGap.HasValue, placement.ClosingChange, text);
         context.ReportDiagnostic(Diagnostic.Create(_headerRule, placement.Anchor.GetLocation(), message));
     }
 
@@ -149,10 +158,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         SourceText text,
         AnalyzerConfigOptions options
     ) {
-        if (
-            !options.TryGetValue("paren_style_wrap_inside_statement", out var value) ||
-            !bool.TryParse(value, out bool wrap) || !wrap
-        ) {
+        if (ParenthesizedList.GetStyleOption(options, "paren_style_wrap_inside_statement") != true) {
             return null;
         }
 
@@ -206,6 +212,10 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
 
         var lastLine = text.Lines.GetLineFromPosition(last.Span.End);
         bool hasClosingBreak = lastLine.LineNumber != closingLine.LineNumber;
+        if (wrap && hasClosingBreak) {
+            return GetClosingIndentationChange(text, open, close, openingLine, closingLine);
+        }
+
         if (wrap == hasClosingBreak) {
             return null;
         }
@@ -224,5 +234,27 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         string indent = text.ToString(TextSpan.FromBounds(openingLine.Start, indentEnd));
         string eol = text.ToString(TextSpan.FromBounds(openingLine.End, openingLine.EndIncludingLineBreak));
         return new TextChange(gap, eol + indent);
+    }
+
+    private static TextChange? GetClosingIndentationChange(
+        SourceText text,
+        SyntaxToken open,
+        SyntaxToken close,
+        TextLine openingLine,
+        TextLine closingLine
+    ) {
+        if (ParenthesizedList.FindIndentEnd(text, closingLine) != close.SpanStart) {
+            return null;
+        }
+
+        var trivia = open.Parent!.FindTrivia(closingLine.Start);
+        if (trivia.SpanStart < closingLine.Start && trivia.Span.Contains(closingLine.Start)) {
+            return null;
+        }
+
+        int indentEnd = ParenthesizedList.FindIndentEnd(text, openingLine);
+        string indent = text.ToString(TextSpan.FromBounds(openingLine.Start, indentEnd));
+        var closingIndent = TextSpan.FromBounds(closingLine.Start, close.SpanStart);
+        return text.ToString(closingIndent) == indent ? null : new TextChange(closingIndent, indent);
     }
 }

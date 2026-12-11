@@ -164,7 +164,7 @@ public sealed class OneItemPerLineCodeFix : CodeFixProvider {
         }
     }
 
-    private static TextChange? GetShiftedLineChange(
+    internal static TextChange? GetShiftedLineChange(
         SyntaxNode item,
         SourceText text,
         ItemIndentation indentation,

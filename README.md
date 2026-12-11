@@ -10,25 +10,28 @@ Add these settings to your repository's `.editorconfig`.
 
 ```ini
 [*.cs]
-# jasMIN.ParenStyleAnalyzer rules configuration
-paren_style_wrap_inside_invocation = true
-paren_style_wrap_inside_declaration = true
-paren_style_wrap_inside_statement = true
-paren_style_one_argument_per_line = true
-paren_style_one_parameter_per_line = true
-# Uncomment and edit these lines only to override the default severity level (suggestion)
+#########################################################
+#      jasMIN.ParenStyleAnalyzer configuration
+#  The commented out lines below contain default values
+#  Uncomment and edit a line to override its default
+#########################################################
+# paren_style_wrap_inside_invocation = true
+# paren_style_wrap_inside_declaration = true
+# paren_style_wrap_inside_statement = true
+# paren_style_one_argument_per_line = true
+# paren_style_one_parameter_per_line = true
 # dotnet_diagnostic.PAREN001.severity = suggestion
 # dotnet_diagnostic.PAREN002.severity = suggestion
 # dotnet_diagnostic.PAREN003.severity = suggestion
 # dotnet_diagnostic.PAREN004.severity = suggestion
 ```
 
-- **PAREN001** controls breaks at the parentheses. Set `paren_style_wrap_inside_invocation` for calls or `paren_style_wrap_inside_declaration` for declarations. With `true`, the first item starts on a new line after `(` and the closing `)` gets its own line. With `false`, the closing `)` moves to the last item's line and any existing opening break is preserved. Omitting the setting leaves both breaks as written.
+- **PAREN001** controls breaks at the parentheses. Set `paren_style_wrap_inside_invocation` for calls or `paren_style_wrap_inside_declaration` for declarations. With `true`, the first item starts on a new line after `(` and the closing `)` gets its own line. With `false`, the closing `)` moves to the last item's line and any existing opening break is preserved. Set `dotnet_diagnostic.PAREN001.severity = none` to disable this diagnostic for both calls and declarations.
 - **PAREN002** separates arguments onto their own lines when `paren_style_one_argument_per_line` is `true`.
 - **PAREN003** separates parameters onto their own lines when `paren_style_one_parameter_per_line` is `true`.
 - **PAREN004** wraps inside statement header parentheses when `paren_style_wrap_inside_statement` is `true`.
 
-The one-item-per-line settings are independent. Set either to `false` or omit it to disable that rule. They apply to nonempty lists when `(` and `)` are on different lines. A first item on the opening line stays there with these rules alone. Items on separate lines start one indentation level deeper than the line containing `(`, using the configured `indent_style`, `indent_size`, and `tab_width`. When a multiline item moves, its continuation lines shift together. A method chain with leading dots gets at least one continuation indent beyond the item. Object initializer members and statements in lambda or anonymous method bodies start one level deeper than the expression that owns the braces. A closing brace on its own line aligns with that expression. Whitespace inside multiline strings and comments is preserved.
+The one-item-per-line settings are independent. Set either to `false` to disable that rule. They apply to nonempty lists when `(` and `)` are on different lines. A first item on the opening line stays there with these rules alone. Items on separate lines start one indentation level deeper than the line containing `(`, using the configured `indent_style`, `indent_size`, and `tab_width`. When a multiline item moves, its continuation lines shift together. A method chain with leading dots gets at least one continuation indent beyond the item. Object initializer members and statements in lambda or anonymous method bodies start one level deeper than the expression that owns the braces. A closing brace on its own line aligns with that expression. Whitespace inside multiline strings and comments is preserved.
 
 ```csharp
 void Write(
@@ -46,7 +49,7 @@ void Write(
 
 The invocation settings cover method and constructor calls. The declaration settings cover methods, constructors, local functions, delegates, operators, and primary constructors. The call and declaration rules apply to nonempty lists with explicit parentheses.
 
-With only the one-argument-per-line setting enabled, `Record(message, count, category)` stays on one line. An already-wrapped call like this:
+With `paren_style_wrap_inside_invocation = false`, `Record(message, count, category)` stays on one line. An already-wrapped call like this:
 
 ```csharp
 Record(message, count,
@@ -61,7 +64,7 @@ Record(message,
     category);
 ```
 
-With `paren_style_wrap_inside_invocation = true` also enabled, both the first argument and the closing parenthesis move to their own lines.
+With the default `paren_style_wrap_inside_invocation = true`, both the first argument and the closing parenthesis move to their own lines.
 
 ```csharp
 Record(
@@ -71,11 +74,11 @@ Record(
 );
 ```
 
-Set `paren_style_wrap_inside_declaration = true` to apply the same opening and closing breaks to wrapped parameter lists in declarations.
+By default, wrapped declaration parameter lists use the same opening and closing breaks.
 
 ### Statement headers
 
-`paren_style_wrap_inside_statement = true` puts the contents of a wrapped header on a new line after `(` and moves `)` to its own line. Set the option to `false` or omit it to disable the rule.
+`paren_style_wrap_inside_statement = true` puts the contents of a wrapped header on a new line after `(` and moves `)` to its own line. Set the option to `false` to disable the rule.
 
 The rule covers `if` (including `else if`), `while`, `do ... while`, `for`, `foreach` (including deconstruction and `await foreach`), `switch` statements, `lock`, `using` and `await using` statements, `fixed`, and both the exception declaration and the `when` filter of a `catch` clause. Parenthesized expressions, casts, and patterns are outside the scope of this setting.
 

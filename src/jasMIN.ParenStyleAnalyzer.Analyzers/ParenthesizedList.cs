@@ -15,6 +15,14 @@ internal static class ParenthesizedList {
         list.Parent is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax
             or DelegateDeclarationSyntax or TypeDeclarationSyntax;
 
+    internal static bool? GetStyleOption(AnalyzerConfigOptions options, string key) {
+        if (!options.TryGetValue(key, out var value)) {
+            return true;
+        }
+
+        return bool.TryParse(value, out bool enabled) ? enabled : null;
+    }
+
     internal static int FindIndentEnd(SourceText text, TextLine line) {
         int position = line.Start;
         while (position < line.End && text[position] is ' ' or '\t') {

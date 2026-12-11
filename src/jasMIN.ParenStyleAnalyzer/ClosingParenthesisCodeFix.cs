@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using System.Collections.Generic;
@@ -61,8 +62,13 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
         if (ClosingParenthesisAnalyzer.GetHeaderPlacement(list, text, options) is { } header) {
             if (header.OpeningGap is { } gap) {
                 var line = text.Lines.GetLineFromPosition(header.Anchor.SpanStart);
-                string indent = indentation.CreateIndent(indentation.GetItemColumn(text, line));
+                int targetColumn = indentation.GetItemColumn(text, line);
+                string indent = indentation.CreateIndent(targetColumn);
                 yield return new TextChange(gap, ParenthesizedList.GetLineBreak(text, line, options) + indent);
+
+                foreach (var change in ShiftNestedLists(list, text, indentation, line, gap.End, targetColumn)) {
+                    yield return change;
+                }
             }
 
             if (header.ClosingChange is { } headerClosingChange) {
@@ -92,6 +98,36 @@ public sealed class ClosingParenthesisCodeFix : CodeFixProvider {
 
         if (placement.ClosingChange is { } closingChange) {
             yield return closingChange;
+        }
+    }
+
+    private static IEnumerable<TextChange> ShiftNestedLists(
+        SyntaxNode header,
+        SourceText text,
+        ItemIndentation indentation,
+        TextLine openingLine,
+        int firstMovedPosition,
+        int targetColumn
+    ) {
+        // Lists beginning on the moved line keep their relative indentation.
+        int lastLine = openingLine.LineNumber;
+        var movedText = TextSpan.FromBounds(firstMovedPosition, openingLine.End);
+        foreach (var node in header.DescendantNodes(movedText)) {
+            var (open, close) = node switch {
+                ArgumentListSyntax arguments => (arguments.OpenParenToken, arguments.CloseParenToken),
+                ParameterListSyntax parameters => (parameters.OpenParenToken, parameters.CloseParenToken),
+                _ => default
+            };
+            if (open.RawKind != 0 && !open.IsMissing && !close.IsMissing && movedText.Contains(open.SpanStart)) {
+                lastLine = System.Math.Max(lastLine, text.Lines.GetLineFromPosition(close.SpanStart).LineNumber);
+            }
+        }
+
+        int delta = targetColumn - indentation.GetColumn(text, openingLine);
+        for (int line = openingLine.LineNumber + 1; line <= lastLine; line++) {
+            if (OneItemPerLineCodeFix.GetShiftedLineChange(header, text, indentation, text.Lines[line], delta) is { } change) {
+                yield return change;
+            }
         }
     }
 }
