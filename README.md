@@ -10,15 +10,17 @@ Add these settings to your repository's `.editorconfig`.
 
 ```ini
 [*.cs]
+# jasMIN.ParenStyleAnalyzer rules configuration
 paren_style_wrap_inside_invocation = true
 paren_style_wrap_inside_declaration = true
 paren_style_wrap_inside_statement = true
 paren_style_one_argument_per_line = true
 paren_style_one_parameter_per_line = true
-dotnet_diagnostic.PAREN001.severity = suggestion
-dotnet_diagnostic.PAREN002.severity = suggestion
-dotnet_diagnostic.PAREN003.severity = suggestion
-dotnet_diagnostic.PAREN004.severity = suggestion
+# Uncomment and edit these lines only to override the default severity level (suggestion)
+# dotnet_diagnostic.PAREN001.severity = suggestion
+# dotnet_diagnostic.PAREN002.severity = suggestion
+# dotnet_diagnostic.PAREN003.severity = suggestion
+# dotnet_diagnostic.PAREN004.severity = suggestion
 ```
 
 - **PAREN001** controls breaks at the parentheses. Set `paren_style_wrap_inside_invocation` for calls or `paren_style_wrap_inside_declaration` for declarations. With `true`, the first item starts on a new line after `(` and the closing `)` gets its own line. With `false`, the closing `)` moves to the last item's line and any existing opening break is preserved. Omitting the setting leaves both breaks as written.

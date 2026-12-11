@@ -19,7 +19,7 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         "Separate and indent arguments in wrapped calls",
         "{0}",
         "Formatting",
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "Separate subsequent arguments and align their indentation in already-wrapped calls."
     );
@@ -28,7 +28,7 @@ public sealed class OneItemPerLineAnalyzer : DiagnosticAnalyzer {
         "Separate and indent parameters in wrapped declarations",
         "{0}",
         "Formatting",
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "Separate subsequent parameters and align their indentation in already-wrapped declarations."
     );

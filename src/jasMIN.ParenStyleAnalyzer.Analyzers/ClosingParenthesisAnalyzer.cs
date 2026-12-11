@@ -17,7 +17,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         "Use configured line breaks inside parentheses",
         "{0}",
         "Formatting",
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "Apply the configured line breaks immediately inside the parentheses of an already-wrapped call or declaration."
     );
@@ -27,7 +27,7 @@ public sealed class ClosingParenthesisAnalyzer : DiagnosticAnalyzer {
         "Wrap inside statement header parentheses",
         "{0}",
         "Formatting",
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "Add line breaks inside parentheses of already-wrapped statement headers."
     );

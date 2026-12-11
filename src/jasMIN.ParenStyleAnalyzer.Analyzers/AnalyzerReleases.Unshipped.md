@@ -2,4 +2,12 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|--------------------
-PAREN004 | Formatting | Warning | Wrap inside statement header parentheses
+PAREN004 | Formatting | Info | Wrap inside statement header parentheses
+
+### Changed Rules
+
+Rule ID | New Category | New Severity | Old Category | Old Severity | Notes
+--------|--------------|--------------|--------------|--------------|------
+PAREN001 | Formatting | Info | Formatting | Warning | Report as a suggestion by default
+PAREN002 | Formatting | Info | Formatting | Warning | Report as a suggestion by default
+PAREN003 | Formatting | Info | Formatting | Warning | Report as a suggestion by default
